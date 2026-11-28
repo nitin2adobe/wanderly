@@ -1,108 +1,64 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CONCIERGE_CLOSE_EVENT } from '@/lib/concierge-connector';
-import { resetDestinationComparison, useDestinationComparison } from '@/components/DestinationComparison';
-import { EVENT_UPDATED } from '@/lib/events';
+import { useAaaAvailability } from '@/components/AaaConsent';
 import PresenterToggle from '@/components/PresenterToggle';
-import { demoScenarios, pageForEvent, type DemoScenario, type ScenarioEvent } from '@/lib/demo-scenarios';
-import { clearCurrentSession, getSessionId, track } from '@/lib/tracking';
+import { demoScenarios, type DemoScenario } from '@/lib/demo-scenarios';
+import { resetDemoReplay, startDemoReplay } from '@/lib/demo-replay';
 
 export default function DemoPage() {
-  const router = useRouter();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const pendingLanding = useRef<((event: Event) => void) | undefined>(undefined);
-  const [active, setActive] = useState<DemoScenario | null>(null);
-  const { toggleComparison } = useDestinationComparison();
-
-  const replay = (events: ScenarioEvent[]) => events.forEach(([type, entity]) => track(type, pageForEvent(type, entity), entity));
-  const stopTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    if (pendingLanding.current) window.removeEventListener(EVENT_UPDATED, pendingLanding.current);
-    pendingLanding.current = undefined;
-  };
-
-  const reset = () => {
-    stopTimers();
-    window.dispatchEvent(new Event(CONCIERGE_CLOSE_EVENT));
-    clearCurrentSession(getSessionId());
-    resetDestinationComparison();
-    setActive(null);
-  };
+  const aaa = useAaaAvailability();
+  const [error, setError] = useState('');
 
   const run = (scenario: DemoScenario) => {
-    reset();
-    setActive(scenario);
-    track('SESSION_START', '/demo');
-    const faqEvents = scenario.events.filter(([type]) => type === 'FAQ_SEARCH');
-    replay(scenario.events.filter(([type]) => type !== 'FAQ_SEARCH'));
-    if (faqEvents.length) {
-      const sid = getSessionId();
-      const target = new URL(scenario.landingPage, window.location.origin);
-      const atLanding = () => getSessionId() === sid && window.location.pathname === target.pathname && new URLSearchParams(window.location.search).get('destination') === target.searchParams.get('destination');
-      const onLanding = (event: Event) => {
-        const detail = event instanceof CustomEvent ? event.detail : undefined;
-        if (detail?.eventType !== 'PAGE_VIEW' || (!atLanding() && getSessionId() === sid)) return;
-        window.removeEventListener(EVENT_UPDATED, onLanding);
-        pendingLanding.current = undefined;
-        clearTimeout(expiry);
-        queueMicrotask(() => { if (atLanding()) replay(faqEvents); });
-      };
-      pendingLanding.current = onLanding;
-      window.addEventListener(EVENT_UPDATED, onLanding);
-      const expiry = setTimeout(() => {
-        window.removeEventListener(EVENT_UPDATED, onLanding);
-        pendingLanding.current = undefined;
-        console.error('The demo landing page was not observed; practical FAQ replay was cancelled.');
-      }, 15_000);
-      timers.current.push(expiry);
+    if (!aaa.enabled) {
+      console.error('[demo-replay] assistance.unavailable');
+      setError('Allow personalised assistance and activate a valid Site Profile before running a scenario.');
+      return;
     }
-    if (scenario.landingPage === '/compare') {
-      const slugs = [...new Set(scenario.events.filter(([type]) => type === 'DESTINATION_VIEW').map(([, entity]) => entity).filter((entity): entity is string => !!entity))];
-      slugs.forEach(toggleComparison);
-    }
-    if (scenario.followUp) {
-      const { delayMs, events } = scenario.followUp;
-      timers.current.push(setTimeout(() => replay(events), delayMs));
-    }
-    router.push(scenario.landingPage);
+    setError('');
+    startDemoReplay(scenario);
   };
 
   // `/demo?run=<id>` starts a scenario immediately; the live split view embeds the site this way.
   const autoRan = useRef(false);
   useEffect(() => {
-    if (autoRan.current) return;
-    const scenario = demoScenarios.find(s => s.id === new URLSearchParams(window.location.search).get('run'));
-    if (!scenario) return;
+    if (autoRan.current || !aaa.enabled) return;
+    const id = new URLSearchParams(window.location.search).get('run');
+    if (!id) return;
+    const scenario = demoScenarios.find(s => s.id === id);
     autoRan.current = true;
-    run(scenario);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!scenario) {
+      console.error('[demo-replay] scenario.unknown');
+      setError('That scenario is unavailable. Choose one of the scenarios below.');
+      return;
+    }
+    startDemoReplay(scenario);
+  }, [aaa.enabled]);
 
   return (
     <main className="shell"><section className="section topspace">
       <div className="eyebrow">Demo · Scenario replay</div>
-      <h1 className="display">Concierge activation, on demand.</h1>
-      <p className="muted">Explore destination comparison, package selection and practical travel questions, then test restraint and dismissal. Each scenario starts a fresh Wanderly session and closes the previous chat window; Adobe conversation history is preserved. Journey data is kept per browser tab, so open <Link href="/agent">the inspector</Link> in this tab, or use the live split view.</p>
+      <h1 className="display">Watch a customer journey.</h1>
+      <p className="muted">Each scenario starts on the homepage, navigates through real pages and highlights every click at a slow pace. The replay panel stays visible as you move. Chat opens only when you click Open chat, and a question is sent only when you choose it. A fresh Wanderly session is created; Adobe conversation history is preserved. Open <Link href="/agent">the inspector</Link> in this tab, or use the live split view.</p>
+      {!aaa.enabled && <p className="notice" role="status">{aaa.reason === 'profile.unavailable' ? 'A valid Wanderly Site Profile is required to run these scenarios.' : 'Allow personalised assistance using the privacy control before running a scenario. No browsing activity is recorded without your permission.'}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="demoGrid">
         {demoScenarios.map(s => (
-          <div className="panel" key={s.id}>
+          <div className="panel" key={s.id} data-demo-scenario={s.id}>
             <h2>{s.title}</h2>
             <p className="muted">{s.description}</p>
             <p><strong>Expect:</strong> {s.expectation}</p>
-            <button className="btn" onClick={() => run(s)}>Run scenario</button>
+            <button className="btn" disabled={!aaa.enabled} onClick={() => run(s)}>Run scenario</button>
           </div>
         ))}
       </div>
       <div className="agentActions" style={{ marginTop: 24 }}>
-        <button className="btn ghost" onClick={reset}>Reset demo</button>
+        <button className="btn ghost" onClick={resetDemoReplay}>Reset demo</button>
         <Link className="btn ghost" href="/agent">Open inspector</Link>
         <Link className="btn" href="/demo/live">Live split view</Link>
         <PresenterToggle />
       </div>
-      {active && <p className="muted">Last run: {active.title}</p>}
     </section></main>
   );
 }

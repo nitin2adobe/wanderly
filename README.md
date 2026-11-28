@@ -338,16 +338,31 @@ enabled. Existing templates and commercial starters are unchanged.
 The demo now has five scenarios: **Right moment** (Bali/Maldives comparison),
 **Choose a package** (Island Rhythm/Bali Slow Living), **Practical travel
 questions** (Japan entry guidance), **Right restraint** (no proactive chat during
-booking progress), and **Respectful adaptation** (no repeat after dismissal with
-the default nudge settings).
-Comparison scenarios land on `/compare`; the others land on the relevant
-customer page. Starting another
-scenario closes the previous chat window and resets Wanderly's session, not
-Adobe conversation history. Once a question has been submitted, use the normal
-chat input rather than expecting new welcome pills.
-Comparison replays clear and seed the visible shortlist with their actual
-destinations. Practical FAQ actions are replayed after the landing page is tracked,
-so the latest-page boundary retains the intended question.
+booking progress), and **Respectful adaptation** (dismissal cooldown and visit
+limits).
+Allow personalised assistance before selecting **Run scenario**. Each replay
+starts on the homepage and uses real navigation links, comparison buttons and
+FAQ disclosures, with a visible cursor/click highlight and roughly 2–3 seconds
+per action. A layout-mounted replay panel survives route changes. Comparison
+stories finish on `/compare`, package selection on the final package, practical
+questions on Japan's information page, and restraint on a reviewed Maldives trip
+plan. The planning date is illustrative; no reservation or request is submitted.
+
+Starting or resetting a replay closes the previous chat window and clears only
+the current Wanderly session and comparison, not Adobe conversation history.
+Browsing signals come from the normal page/action handlers, not injected fixture
+events. **Stop replay**, another scenario, or a manual click outside the replay
+controls cancels pending actions. `/demo?run=<id>` uses the same visible replay
+and waits for consent before starting.
+
+AAA preparation/timing is held while the journey plays and resumes afterward
+under the normal service, freshness and suppression checks. No invitation is
+fabricated if the service is unavailable or a safeguard blocks it. The end panel
+also provides an explicit **Open chat** action for manual chat, including the
+restraint story; neither replay nor opening sends a question automatically.
+Clicking an AAA invitation uses its starter choices; the panel's manual opening
+uses current activity-based choices. Submitted Adobe conversations keep their
+history and normal input rather than being reset to show new welcome questions.
 
 The old **undocumented** `data-initial-message` auto-submit hook is available only
 with `NEXT_PUBLIC_BC_LEGACY_AUTO_SUBMIT=true` at build time. It awaits a matching

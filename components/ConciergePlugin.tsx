@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAaaAvailability } from '@/components/AaaConsent';
 import { createActivationController, recordActivationTrace, type ActivationProvider, type PreparedNudge } from '@/lib/aaa-activation';
@@ -18,6 +18,7 @@ import { comparisonContext, comparisonSummary, validateComparisonStarter } from 
 import { createDecisionPoints, isRevisit, type DecisionPoint } from '@/lib/aaa-decision-points';
 import { createTimingController } from '@/lib/aaa-timing';
 import { readTimingSequence, saveTimingSequence } from '@/lib/aaa-timing-budget';
+import { isDemoReplayRunning, subscribeDemoReplay } from '@/lib/demo-replay';
 
 const agentTiming = process.env.NEXT_PUBLIC_AAA_TIMING === 'agent';
 
@@ -25,6 +26,7 @@ export default function ConciergePlugin({
   connector = adobeConnector, provider = wanderlyActivation, catalogVersion,
 }: { connector?: ConciergeConnector; provider?: ActivationProvider; catalogVersion?: string }) {
   const aaa = useAaaAvailability();
+  const replayRunning = useSyncExternalStore(subscribeDemoReplay, isDemoReplayRunning, () => false);
   const pathname = usePathname();
   const controller = useMemo(() => createActivationController(provider), [provider]);
   const timing = useMemo(() => createTimingController(provider), [provider]);
@@ -87,7 +89,7 @@ export default function ConciergePlugin({
   };
 
   useLayoutEffect(() => {
-    if (!nudge || exposed.current === nudge || !balloon.current || !aaa.enabled || isHiddenConciergeRoute(pathname)) return;
+    if (!nudge || exposed.current === nudge || !balloon.current || !aaa.enabled || replayRunning || isHiddenConciergeRoute(pathname)) return;
     if (!controller.isFresh(nudge, false)) { clear(); return; }
     exposed.current = nudge;
     const shown = provider.recordShown();
@@ -97,22 +99,23 @@ export default function ConciergePlugin({
       return;
     }
     recordActivationTrace(nudge.request.journey.sessionId, 'shown', { reasonCodes: ['activation.nudge_shown'] });
-  }, [nudge, aaa.enabled, pathname, provider, controller]);
+  }, [nudge, aaa.enabled, replayRunning, pathname, provider, controller]);
 
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const attemptPrepare = async () => {
+      if (isDemoReplayRunning()) return;
       try { await provider.refresh?.(); }
       catch (error) { console.error('[aaa-activation] settings.refresh_failed', error); return; }
-      if (!active || current.current || openingRef.current) return;
+      if (!active || isDemoReplayRunning() || current.current || openingRef.current) return;
       const snapshot = provider.read(false);
       if (!snapshot?.allowed || !connector.supportsBrand(snapshot.profile.profileId)) return;
       const key = JSON.stringify([snapshot.journey.sessionId, snapshot.journey.profileVersion, snapshot.journey.page, snapshot.journey.lastSeq, snapshot.momentRuleId]);
       if (attempted.current === key) return;
       attempted.current = key;
       const prepared = await controller.prepare();
-      if (!active || !prepared || current.current || openingRef.current || !controller.isFresh(prepared, false)) return;
+      if (!active || isDemoReplayRunning() || !prepared || current.current || openingRef.current || !controller.isFresh(prepared, false)) return;
       const result = validateComparisonStarter(prepared.response.result, comparisonContext(
         prepared.request.journey, snapshot.profile, getComparisonSelection() ?? [],
       ));
@@ -135,7 +138,7 @@ export default function ConciergePlugin({
     };
     attemptPrepareRef.current = attemptPrepare;
     const schedule = () => {
-      if (!aaa.enabled || isHiddenConciergeRoute(window.location.pathname) || document.visibilityState === 'hidden') {
+      if (!aaa.enabled || replayRunning || isHiddenConciergeRoute(window.location.pathname) || document.visibilityState === 'hidden') {
         clearTimeout(timer);
         timer = undefined;
         controller.cancel();
@@ -186,7 +189,7 @@ export default function ConciergePlugin({
       window.removeEventListener(CONCIERGE_CLOSE_EVENT, close);
       window.removeEventListener(NUDGE_SETTINGS_CHANGED, settingsChanged);
     };
-  }, [aaa.enabled, pathname, provider, connector, controller]);
+  }, [aaa.enabled, replayRunning, pathname, provider, connector, controller]);
 
   useEffect(() => {
     if (!agentTiming || !aaa.enabled) return;
@@ -199,7 +202,7 @@ export default function ConciergePlugin({
     let active = true, syncing = false, preparing = false, session = '', page = '', lastSeq = 0;
     let scheduler: ReturnType<typeof createDecisionPoints> | undefined;
     const unavailable = () => isHiddenConciergeRoute(window.location.pathname)
-      || document.visibilityState === 'hidden' || !!current.current || openingRef.current || preparing
+      || isDemoReplayRunning() || document.visibilityState === 'hidden' || !!current.current || openingRef.current || preparing
       || !!document.querySelector('button[aria-label="Close Wanderly chat"]') || !connector.openStarters;
     const sync = () => {
       if (!active || syncing) return;
@@ -279,7 +282,7 @@ export default function ConciergePlugin({
       window.removeEventListener(CONCIERGE_CLOSE_EVENT, sync);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [aaa.enabled, provider, connector, timing]);
+  }, [aaa.enabled, replayRunning, provider, connector, timing]);
 
   const accept = async () => {
     const prepared = current.current;
@@ -328,7 +331,7 @@ export default function ConciergePlugin({
     }
   };
 
-  if (!aaa.enabled || isHiddenConciergeRoute(pathname)) return null;
+  if (!aaa.enabled || replayRunning || isHiddenConciergeRoute(pathname)) return null;
   const primary = nudge?.response.result.starters.find(starter => starter.role === 'primary');
   return <>
     <div className="aaaLiveStatus" role="status" aria-live="polite" aria-atomic="true">

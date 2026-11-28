@@ -59,7 +59,7 @@ function BookingForm({ initialDestination, initialPackage }: { initialDestinatio
         setPace(value);
         progress();
       }}>{['Relaxed', 'Balanced', 'Active'].map(value => <option key={value}>{value}</option>)}</select></div>
-      <button className="btn" type="submit">Review my trip</button>
+      <button id="booking-review" className="btn" type="submit">Review my trip</button>
     </form> : <section className="panel" aria-labelledby="request-heading">
       <div className="eyebrow">{step === 'review' ? 'Step 2 / Review' : 'Trip preview'}</div>
       <h2 id="request-heading" className="contentHeading">{step === 'review' ? 'Here is your trip outline.' : 'Your trip preview is ready.'}</h2>

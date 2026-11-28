@@ -34,6 +34,10 @@ export const adobeConnector: ConciergeConnector = {
   },
 };
 
+export function openConciergeManually(options: Omit<ConciergeOpenOptions, 'automatic' | 'starterResult'> = {}) {
+  return dispatchOpen({ ...options, automatic: false });
+}
+
 function dispatchOpen(options: ConciergeOpenOptions): Promise<ConciergeOpenResult> {
     if (options.signal?.aborted) return Promise.resolve({ status: 'cancelled' });
     return new Promise((resolve, reject) => {

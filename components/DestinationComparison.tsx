@@ -61,7 +61,7 @@ export function resetDestinationComparison() {
 export default function DestinationComparison({ slug }: { slug: string }) {
   const { selected, toggleComparison } = useDestinationComparison();
   const included = selected.some(destination => destination.slug === slug);
-  return <button className="btn ghost" type="button" aria-pressed={included} onClick={() => toggleComparison(slug)}>
+  return <button className="btn ghost" type="button" aria-pressed={included} data-demo-comparison={slug} onClick={() => toggleComparison(slug)}>
     {included ? 'Remove from comparison' : 'Add to comparison'}
   </button>;
 }

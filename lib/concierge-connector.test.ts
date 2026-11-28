@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { adobeConnector, CONCIERGE_OPEN_EVENT, type ConciergeOpenRequest } from './concierge-connector.ts';
+import { adobeConnector, CONCIERGE_OPEN_EVENT, openConciergeManually, type ConciergeOpenRequest } from './concierge-connector.ts';
 import type { ConciergeHandoff } from './concierge-handoff.ts';
 import { travelResult } from '../sites/wanderly/contract-examples.ts';
 
@@ -67,4 +67,20 @@ test('typed starters force visitor submission even if a caller requests automati
     request.resolve({ status: 'opened' });
   });
   assert.equal((await adobeConnector.openStarters!(travelResult, { automatic: true })).status, 'opened');
+}));
+
+test('manual demo chat waits for acknowledgement without requesting automatic submission', () => withWindow(async target => {
+  let request!: ConciergeOpenRequest;
+  target.addEventListener(CONCIERGE_OPEN_EVENT, event => {
+    event.preventDefault();
+    request = (event as CustomEvent<ConciergeOpenRequest>).detail;
+  });
+  let opened = false;
+  const pending = openConciergeManually().then(result => { opened = true; return result; });
+  assert.equal(request.automatic, false);
+  assert.equal(request.initialMessage, undefined);
+  assert.equal(request.starterResult, undefined);
+  assert.equal(opened, false);
+  request.resolve({ status: 'opened' });
+  assert.equal((await pending).status, 'opened');
 }));
