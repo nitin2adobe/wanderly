@@ -1,19 +1,21 @@
-# Wanderly Adaptive Assistance: Current Technical Architecture
+# Wanderly Adaptive Assistance: Legacy Architecture Reference
 
-This document and its diagram describe the main-branch implementation from
-November 2026. The `aaa-ai-showcase` branch also includes the AAA integration,
-which is not represented in this snapshot.
+This document and its diagram record the earlier rules/AI implementation from
+November 2026, not the current AAA activation pipeline. See the
+[README](../README.md#brand-concierge) for the current integration. Shared
+Concierge, booking and privacy notes below reflect the current client behavior;
+the overview diagram and PNG remain a legacy implementation snapshot.
 
 Updated 24 November 2026 against the implemented POC. The overview below shows
 existing components, not the previously proposed server-authoritative pilot.
 The [landscape PNG](technical-architecture.png) is the 2560 x 1440 (16:9)
 presentation version.
 
-## 1. Current implementation overview
+## 1. Legacy implementation overview
 
 ```mermaid
 flowchart TB
-    subgraph browser["CURRENT: visitor browser / Next.js client components"]
+    subgraph browser["LEGACY: visitor browser / Next.js client components"]
         direction LR
         storefront["Storefront + manual BC<br/>6 destinations / 12 packages<br/>Local trip preview only"]
         session["Session signals + memory<br/>Events / shortlist / priority<br/>Current JourneyContext"]
@@ -62,7 +64,7 @@ flowchart TB
     class catalog,inspector local;
 ```
 
-**Legend:** blue = current browser runtime; green = trusted contextual questions;
+**Legend:** blue = legacy browser runtime; green = trusted contextual questions;
 orange = implemented server capability requiring server hosting; purple = external
 services; grey = local/build/operator workflows. Solid arrows show runtime or
 workflow interactions; dotted arrows show supporting data and metadata flows.
@@ -71,7 +73,9 @@ has been configured, ingested or quality-validated.
 
 ## 2. Two distinct entry paths
 
-### Proactive assistance
+### Proactive assistance (legacy pipeline)
+
+These steps describe the earlier rules/AI activation loop, not the active AAA plugin.
 
 1. [JourneyTracker](../components/JourneyTracker.tsx) and component actions record
    semantic browsing signals. Page views alone are not semantic assistance signals.
@@ -126,7 +130,7 @@ sequenceDiagram
     W->>C: Open(question, examples, signal)
     alt Submitted conversation already exists
         C-->>W: Reuse existing conversation
-        W-->>Visitor: Current question in banner / copy control
+        W-->>Visitor: Existing transcript and manual input
     else Same unsent welcome is already initialized
         C-->>W: Reuse welcome without another bootstrap
     else New or changed unsent welcome
@@ -149,8 +153,8 @@ sequenceDiagram
   do not enter the welcome questions.
 - Changes refresh an **unsent** welcome on reopening/destination navigation.
   Same-page clicks do not continually reset an open input. Once a conversation
-  has been submitted, the latest question appears in Wanderly's banner/copy
-  control; Adobe history and the existing welcome are not rebootstrapped.
+  has been submitted, the visitor continues through the normal chat input;
+  Adobe history is preserved without injecting new welcome questions.
 - The legacy `NEXT_PUBLIC_BC_LEGACY_AUTO_SUBMIT=true` path is build-time opt-in and
   relies on an undocumented initial-message attribute. Its matching-query
   acknowledgement and unknown-outcome replay protection are not a default
@@ -177,18 +181,20 @@ not one coordinated end-to-end deadline.
 
 | Responsibility | Current implementation |
 | --- | --- |
-| Browsing/session state | [Tracking](../lib/tracking.ts): localStorage retains the latest 300 events across sessions; sessionStorage identifies the current tab/session. Comparison is tab-local; mode/policy settings persist locally. This is capped history, not a durable store or a time-based retention policy. |
+| Browsing/session state | [Journey store](../lib/journey-store.ts): sessionStorage retains at most 300 minimized events in this tab after consent, with at most 30 minutes of inactivity before expiry. Expiry is applied when the site checks the store; tab duplication or restoration can copy it. Legacy shared history is removed. This is not a durable analytics store. |
 | Explicit preferences and restraint | [Session memory](../lib/assistance-memory.ts) derives chosen priority, accepted types and visitor dismissals from current-session events. It is not inferred demographic personalization or model learning. |
 | Catalog and knowledge preparation | [Knowledge generation](../lib/concierge-knowledge.ts) produces a content hash, approved catalog/FAQ page and CSV of public URLs. Operators must review, publish and ingest/reprocess this knowledge in Adobe; deploying the site is not automatic knowledge synchronization. |
 | Local visibility | [Outcome summaries](../lib/assistance-outcomes.ts) and presenter views distinguish requested, opened, failed, cancelled, submitted, response completion and later progression. Progression is correlation, not causal conversion uplift. |
 | SDK metadata | [Observer/router](../lib/concierge-observer.ts) correlates activation/conversation/interaction IDs and suppresses ambiguous attribution. It stores no raw query, answer or feedback note. Pure manual launcher openings do not currently create their own activation IDs, so manual-only analytics are not comprehensive. |
 | Offline quality checks | [Answer evaluator](../evaluation/evaluate-concierge.ts) checks supplied, approved test responses heuristically. SDK completion callbacks do not expose answer text; this is not live semantic answer validation. |
-| Booking | [Planner](../components/BookingPlanner.tsx) prepares a local demo request preview. No reservation, live availability, payment or request transmission is implemented. |
+| Booking | [Planner](../components/BookingPlanner.tsx) prepares a local trip preview. No reservation, live availability, payment or request transmission is implemented. |
 
 Wanderly event tracking is browser-local, not a warehouse/AEP ingestion pipeline.
-Adobe Web SDK traffic is a separate external boundary; its initialization currently
-uses `defaultConsent: 'in'`. Consent orchestration and governed retention must be
-designed before a real pilot rather than described as already implemented.
+Adobe Web SDK traffic is a separate external boundary. AAA-owned SDK initialization
+uses `defaultConsent: 'pending'` and applies the consent authority's choice before
+sending its initial event. A host-owned SDK is not reconfigured by AAA; the host
+must manage its own consent and context transport. External retention and
+production privacy acceptance remain separate from the local consent controls.
 
 ## 6. Future pilot changes - not part of the current diagram
 

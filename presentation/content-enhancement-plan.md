@@ -1,5 +1,9 @@
 # Wanderly content and realistic demo flow plan
 
+Historical storefront expansion plan. The current AAA activation pipeline is
+documented in the [README](../README.md#brand-concierge); the original rules/AI
+proposal below is not the current proactive runtime.
+
 ## Goal and boundaries
 
 Turn the thin storefront into a browsable fictional travel marketplace with meaningful
@@ -32,16 +36,16 @@ New website content does not automatically update Adobe Concierge's external kno
 
 ## Presenter journeys
 
-Start a fresh session in `/agent` between stories. Use rules mode for deterministic
-timing; Adobe loading/submission and live AI still depend on their existing configuration.
-Pause briefly after the last browsing action so the debounced policy can evaluate.
+Start a fresh session in `/agent` between stories. Timing and question generation
+follow the active AAA settings; the AAA service and Adobe chat require their own
+configuration. Pause briefly after the last browsing action so the policy can evaluate.
 
 | Story | Visitor flow | What to observe |
 |---|---|---|
 | Island indecision | Bali -> Maldives -> Bali -> add both to comparison -> Compare -> Maldives | Repeated switching/comparison can offer destination assistance |
 | Package trade-off | Bali -> Island Rhythm -> Bali Slow Living -> Island Rhythm | Prices plus package backtracking can offer package-selection assistance |
 | Practical uncertainty | Japan -> Travel info -> open entry, luggage and transfer FAQs | Repeated genuine information seeking can offer practical assistance |
-| Decisive traveller | Portugal -> Lisbon & Coast -> Check dates -> complete planning fields -> prepare demo request | Forward progress should suppress proactive interruption |
+| Decisive traveller | Portugal -> Lisbon & Coast -> Check dates -> complete planning fields -> Prepare trip preview | Forward progress should suppress proactive interruption |
 | Respectful adaptation | Trigger the island story, close chat, then keep browsing | The same assistance type should not repeat under the existing policy |
 | New discovery | Search for food/culture -> Thailand -> compare with Japan -> inspect packages | Richer content supports exploratory browsing without forcing assistance |
 

@@ -84,7 +84,7 @@ FAQ answers. Package detail routes record package/pricing views, including direc
 URL entry; opening stay details records `HOTEL_VIEW`.
 
 Destination and package links carry the selected trip into `/booking`. The form
-validates a preferred departure date and prepares a local request preview after
+validates a preferred departure date and prepares a local trip preview after
 review. It sends no request, collects no contact/payment data, and does not reserve
 dates. Preparing the preview records `BOOKING_STEP`, not `BOOKING_COMPLETE`.
 Opening the form alone still does not start booking progression.
@@ -104,6 +104,11 @@ Step 1 was UI only; instrumentation (Step 2) and assistance decisioning (Step 3)
 ## Brand Concierge
 
 ### Assistance privacy
+
+Concierge links to Adobe's published privacy policy rather than placeholder brand
+or policy text. This describes the service provider's practices, not a separately
+approved Wanderly privacy policy or terms of use. Review and publish the site's
+own legal notices before production use.
 
 The demo consent banner is used only when no host CMP adapter is present.
 Sites with a CMP must install `window.aaaConsentAuthority` before AAA loads,

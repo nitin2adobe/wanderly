@@ -61,13 +61,13 @@ function BookingForm({ initialDestination, initialPackage }: { initialDestinatio
       }}>{['Relaxed', 'Balanced', 'Active'].map(value => <option key={value}>{value}</option>)}</select></div>
       <button className="btn" type="submit">Review my trip</button>
     </form> : <section className="panel" aria-labelledby="request-heading">
-      <div className="eyebrow">{step === 'review' ? 'Step 2 / Review' : 'Local demo preview'}</div>
-      <h2 id="request-heading" className="contentHeading">{step === 'review' ? 'Here is your trip outline.' : 'Your demo request is ready.'}</h2>
+      <div className="eyebrow">{step === 'review' ? 'Step 2 / Review' : 'Trip preview'}</div>
+      <h2 id="request-heading" className="contentHeading">{step === 'review' ? 'Here is your trip outline.' : 'Your trip preview is ready.'}</h2>
       {summary}
       {step === 'prepared' && <div className="notice" role="status">Prepared in this page only. No request was sent, no dates were reserved and no payment was collected. This is not a booking confirmation.</div>}
       <div className="contentActions">
         <button className="btn ghost" type="button" onClick={() => setStep('plan')}>Edit preferences</button>
-        {step === 'review' && <button className="btn" type="button" onClick={() => { progress(); setStep('prepared'); }}>Prepare demo request</button>}
+        {step === 'review' && <button className="btn" type="button" onClick={() => { progress(); setStep('prepared'); }}>Prepare trip preview</button>}
         {step === 'prepared' && <Link className="btn ghost" href={`/destinations/${destinationSlug}`}>Back to {destination.name}</Link>}
       </div>
     </section>}
@@ -76,7 +76,7 @@ function BookingForm({ initialDestination, initialPackage }: { initialDestinatio
       {step === 'plan' && summary}
       <p className="muted">{pack?.summary ?? destination.bestFor}</p>
       <ul className="list"><li>Actual availability and final room category</li><li>Flight and transfer timings, plus baggage allowances</li><li>Child or single-occupancy pricing, local charges and optional extras</li><li>Deposit, changes and cancellation terms before payment</li></ul>
-      <div className="notice">Sample prices are per person based on two adults sharing, not a quote for your party. Flights and insurance are excluded. No contact or payment information is needed for this demo.</div>
+      <div className="notice">Sample prices are per person based on two adults sharing, not a quote for your party. Flights and insurance are excluded. No contact or payment information is needed to prepare this preview.</div>
       <p><Link href={`/travel-info?destination=${destinationSlug}`}>Read practical travel answers</Link></p>
     </aside>
   </div>;

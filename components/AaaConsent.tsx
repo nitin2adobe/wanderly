@@ -55,7 +55,7 @@ export default function AaaConsent() {
     <section className="aaaConsent" role="region" aria-label="Personalised assistance consent">
       <strong>Personalised travel assistance</strong>
       {AAA_DISCLOSURE.map(text => <p key={text}>{text}</p>)}
-      <p className="muted">Demo consent banner: on a live site, the site’s own consent manager makes this choice.</p>
+      <p className="muted">You can change your choice at any time using the Assistance privacy control.</p>
       <div className="aaaConsentActions">
         <button type="button" className="btn" onClick={() => decide('granted')}>Allow assistance</button>
         <button type="button" className="btn ghost" onClick={() => decide('denied')}>Decline</button>

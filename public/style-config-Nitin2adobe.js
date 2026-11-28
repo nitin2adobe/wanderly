@@ -25,11 +25,11 @@ window.styleConfiguration = {
     },
     "privacyNotice": {
       "title": "Privacy Notice",
-      "text": "Your use of this automated chatbot constitutes your consent that the personal information you provide in the chat session can be collected, used, disclosed, and retained by YourBrand and service providers acting on YourBrand's behalf in accordance with the YourBrand {Privacy Policy}. Please do not provide sensitive personal information (such as financial or health information) in the chatbot.",
+      "text": "Your chat messages are processed by Adobe Brand Concierge for Wanderly. With your permission, approved browsing context may also be shared. Review the {Adobe Privacy Policy} for Adobe's privacy practices. Do not provide sensitive personal information, such as financial or health information.",
       "links": [
         {
-          "text": "Privacy Policy",
-          "url": "<your-privacy-policy-url>"
+          "text": "Adobe Privacy Policy",
+          "url": "https://www.adobe.com/privacy/policy.html"
         }
       ]
     },
@@ -91,7 +91,7 @@ window.styleConfiguration = {
         "alignment": "left"
       },
       "postTitle": {
-        "text": "Once confirmed, you will receive a calendar invite with all the details. The specialist will already have this conversation context, so no need to repeat anything. Looking forward to connecting you with the right expert!",
+        "text": "Check the appointment details in the travel provider's confirmation before making travel plans.",
         "alignment": "left"
       },
       "buttons": {
@@ -113,11 +113,11 @@ window.styleConfiguration = {
     }
   },
   "disclaimer": {
-    "text": "WANDERLY — Find your kind of somewhere.",
+    "text": "AI answers can be inaccurate. Verify travel requirements, prices and availability before booking.",
     "links": [
       {
-        "text": "Terms of Use",
-        "url": "https://nitin2adobe.github.io/wanderly/terms"
+        "text": "Adobe Privacy Policy",
+        "url": "https://www.adobe.com/privacy/policy.html"
       }
     ]
   },
@@ -134,7 +134,7 @@ window.styleConfiguration = {
     "carousel.next.aria": "Next card",
     "scroll.bottom.aria": "Scroll to bottom",
     "error.network": "Network error. Please try again.",
-    "loading.message": "Wanderly is preparing your journey...",
+    "loading.message": "Wanderly is preparing a response...",
     "feedback.dialog.title.positive": "Positive Feedback",
     "feedback.dialog.title.negative": "Negative Feedback",
     "feedback.dialog.question.positive": "What did you enjoy?",

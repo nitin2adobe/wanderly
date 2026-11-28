@@ -1,8 +1,11 @@
 # Step 3 - Adaptive Assistance Decisioning
 
-This iteration adds an explainable baseline decision engine on top of the Step 2 Journey Context Builder.
+Historical implementation record: this iteration added an explainable baseline
+decision engine on top of the Step 2 Journey Context Builder. Rules/AI comparison
+is now a legacy evaluation surface, not the current AAA activation pipeline. See
+the [README](README.md#brand-concierge) for the current integration and credentials.
 
-## Current pipeline
+## Original pipeline
 
 Wanderly events -> Journey Context -> Rules or AI Proposal -> Deterministic Browser Policy -> Acknowledged Concierge Suggestion
 

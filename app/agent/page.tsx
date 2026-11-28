@@ -27,7 +27,7 @@ export default function AgentPage() {
       <div>
         <h1 className="display">This tab’s Wanderly session.</h1>
         <p className="muted">Browse Wanderly in this tab and return to inspect its client activation record. Opening this inspector does not generate starters.</p>
-        {!aaa.enabled && <p className="muted" role="status">{aaa.reason === 'profile.unavailable' ? 'No valid Site Profile is active.' : 'No client journey is shown until demo assistance is enabled.'}</p>}
+        {!aaa.enabled && <p className="muted" role="status">{aaa.reason === 'profile.unavailable' ? 'No valid Site Profile is active.' : 'No client journey is shown until personalised assistance is allowed.'}</p>}
       </div>
       <div className="agentActions"><Link className="btn" href="/">Open Wanderly</Link><button className="btn ghost" onClick={() => { clearCurrentSession(sessionId); setSessionId(getCurrentJourney().sessionId); }}>New session</button></div>
     </div>
