@@ -52,6 +52,18 @@ test('SDK observation deduplicates responses by interaction and records no query
   assert.doesNotMatch(JSON.stringify(events), /private visitor text/);
 });
 
+test('every displayed question is attributed as suggested while manual queries stay visitor-owned', () => {
+  const recorded: Record<string, unknown>[] = [];
+  const router = createConciergeEventRouter((type, metadata) => { recorded.push({ type, ...metadata }); });
+  const questions = ['Primary question', 'Activity alternative', 'Another alternative'];
+  router.begin({ activationId: 'a', assistanceType: 'AAA_STARTERS', question: questions[0], questions });
+  for (const query of [...questions, 'private manually typed text']) {
+    router.receive({ eventType: 'query:submitted', data: { query } });
+  }
+  assert.deepEqual(recorded.map(event => event.questionKind), ['suggested', 'suggested', 'suggested', 'visitor']);
+  assert.doesNotMatch(JSON.stringify(recorded), /Primary question|Activity alternative|Another alternative|private manually typed text/);
+});
+
 test('request outcomes correlate by activation ID rather than adjacent invitation ordering', () => {
   const event = (eventType: WanderlyEventType, activationId: string): WanderlyEvent => ({
     id: `${activationId}-${eventType}`, sessionId: 's', timestamp: '2026-01-01T00:00:00Z',

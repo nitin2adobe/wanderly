@@ -123,8 +123,8 @@ window.styleConfiguration = {
   },
   "text": {
     "welcome.heading": "Welcome to Wanderly",
-    "welcome.subheading": "Curated journeys, thoughtfully matched to your preferences.",
-    "input.placeholder": "Try 'warm water and quiet beaches'",
+    "welcome.subheading": "Choose a suggested question or type your own.",
+    "input.placeholder": "Type your own question...",
     "input.messageInput.aria": "Type your message",
     "input.send.aria": "Send message",
     "input.aiChatIcon.tooltip": "Chat with Wanderly",

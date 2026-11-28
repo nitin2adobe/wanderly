@@ -9,7 +9,7 @@ import { isForwardProgress } from '@/lib/assistance-policy';
 import { buildJourneyContext } from '@/lib/journey-context';
 import { getEvents, getSessionId, track } from '@/lib/tracking';
 import { createConciergeEventRouter } from '@/lib/concierge-observer';
-import { defaultConciergeWelcomeExamples, manualConciergeSuggestion } from '@/lib/concierge-context';
+import { defaultConciergeWelcomeExamples, manualConciergeSuggestion, nudgeConciergeWelcomeExamples } from '@/lib/concierge-context';
 import { getComparisonSlugs } from '@/components/DestinationComparison';
 import { createAmbientContextHook, readAmbientPage } from '@/lib/ambient-context';
 import { getConsentAuthority, startConsentGatedWebSdk } from '@/lib/aaa-consent';
@@ -53,8 +53,6 @@ export default function BrandConcierge() {
   const clientRef = useRef<ReturnType<typeof createConciergeClient> | null>(null);
   const observerRef = useRef<{ sessionId: string; router: ReturnType<typeof createConciergeEventRouter> } | undefined>(undefined);
   const openSequence = useRef(0);
-  const [suggestion, setSuggestion] = useState<ConciergeOpenOptions | null>(null);
-  const [copyStatus, setCopyStatus] = useState('');
   const pathname = usePathname();
   const destinationParam = useSearchParams().get('destination');
   const chatAvailable = pathname !== '/demo/live' && adobeConnector.supportsBrand(brandIdForPath(pathname));
@@ -73,8 +71,6 @@ export default function BrandConcierge() {
     wasGranted.current = consent === 'granted';
     if (!aaa.enabled) {
       visitorBriefStore.clear();
-      setSuggestion(null);
-      setCopyStatus('');
     }
     // Revocation resets SDK-owned examples, accepting loss of the visible transcript.
     if (!lost) return;
@@ -214,9 +210,11 @@ export default function BrandConcierge() {
     const initialMessage = options.starterResult
       ? options.starterResult.starters.find(starter => starter.role === 'primary')?.text
       : options.initialMessage ?? context?.initialMessage;
+    const examples = options.starterResult
+      ? nudgeConciergeWelcomeExamples(options.starterResult, context?.welcomeExamples)
+      : context ? context.welcomeExamples : defaultConciergeWelcomeExamples();
     if (signal?.aborted) return { status: 'cancelled' };
-    setSuggestion(initialMessage ? { ...context, ...options, initialMessage } : null);
-    setCopyStatus('');
+    const questions = options.starterResult ? examples : initialMessage ? [initialMessage] : [];
     if (activationId) {
       const request = getEvents().find(event => event.eventType === 'ASSISTANCE_REQUESTED' && event.metadata?.activationId === activationId);
       const assistanceType = typeof request?.metadata?.assistanceType === 'string' ? request.metadata.assistanceType : 'UNKNOWN';
@@ -228,7 +226,7 @@ export default function BrandConcierge() {
           }),
         };
       }
-      observerRef.current.router.begin({ activationId, assistanceType, question: initialMessage });
+      observerRef.current.router.begin({ activationId, assistanceType, question: initialMessage, questions });
     }
     isOpenRef.current = true;
     setIsOpen(true);
@@ -240,7 +238,6 @@ export default function BrandConcierge() {
     }
     setStatus('loading');
     try {
-      const examples = options.starterResult ? options.starterResult.starters.map(starter => starter.text) : context ? context.welcomeExamples : defaultConciergeWelcomeExamples();
       const result = await client.open(initialMessage, signal, !options.starterResult && options.automatic === true, examples, options.stillEligible, !!options.starterResult);
       if (clientRef.current !== client || sequence !== openSequence.current) {
         return { status: 'cancelled' };
@@ -291,7 +288,6 @@ export default function BrandConcierge() {
       clientRef.current?.cancel();
       isOpenRef.current = false;
       setIsOpen(false);
-      setSuggestion(null);
       launcherRef.current?.focus();
     };
     window.addEventListener(CONCIERGE_OPEN_EVENT, onOpen);
@@ -361,21 +357,6 @@ export default function BrandConcierge() {
         inert={!isOpen || !chatAvailable}
         tabIndex={-1}
       >
-        {aaa.enabled && suggestion?.initialMessage && <div className="brandConciergeContext">
-          <p>{process.env.NEXT_PUBLIC_BC_LEGACY_AUTO_SUBMIT === 'true' && suggestion.automatic ? 'Experimental mode: Wanderly may submit this browsing-based question automatically. It was not typed by you.' : suggestion.explanation ?? 'You can choose this suggested question or ask something else. It was not typed by you.'}</p>
-          <p>{suggestion.initialMessage}</p>
-          <button type="button" className="btn ghost" onClick={async () => {
-            try {
-              if (!suggestion.initialMessage) throw new Error('No suggested question is available.');
-              await navigator.clipboard.writeText(suggestion.initialMessage);
-              setCopyStatus('Copied. Paste into chat and send when you are ready.');
-            } catch (error) {
-              console.error('Unable to copy the suggested question:', error);
-              setCopyStatus('Copy failed. Select the question text and copy it manually.');
-            }
-          }}>Copy question for chat</button>
-          <span role="status">{copyStatus}</span>
-        </div>}
         <div ref={mountRef} id="brand-concierge-mount" />
         {status === 'loading' && <div className="brandConciergeStatus" role="status">Connecting to Brand Concierge...</div>}
         {status === 'error' && (

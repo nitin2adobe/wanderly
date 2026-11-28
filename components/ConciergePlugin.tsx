@@ -304,7 +304,7 @@ export default function ConciergePlugin({
         // Focus/chat suppression was checked at click. Once this visitor-requested opening begins,
         // its own chat/focus must not invalidate it; identity, eligibility and expiry still apply.
         stillEligible: () => controller.isFresh(prepared, true, true),
-        explanation: 'Choose a question in chat to send it, or type your own. Nothing has been sent for you.',
+        explanation: 'Choose one of the suggested questions in chat to send it, or type your own. Nothing is sent until you choose.',
       });
       recordActivationTrace(prepared.request.journey.sessionId, 'opened', { reasonCodes: [`concierge.${result.status}`] });
       if (result.status !== 'cancelled') {

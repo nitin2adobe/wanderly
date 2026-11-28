@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { conciergeOpeningMessage, MAX_OPENING_MESSAGE_LENGTH } from './concierge-message.ts';
 import { conciergeIntents } from './concierge-handoff.ts';
-import { conciergePageDestination, contextualHandoff, defaultConciergeWelcomeExamples, manualConciergeSuggestion } from './concierge-context.ts';
+import { conciergePageDestination, contextualHandoff, defaultConciergeWelcomeExamples, manualConciergeSuggestion, nudgeConciergeWelcomeExamples } from './concierge-context.ts';
 import { destinations } from './data.ts';
 import type { ConciergeHandoff } from './concierge-handoff.ts';
 import { journeyEvents } from './labelled-journeys.ts';
 import { minimizeEvent } from './aaa-privacy.ts';
 import { createJourneyStore } from './journey-store.ts';
+import { travelResult } from '../sites/wanderly/contract-examples.ts';
 
 const handoff = (intent: ConciergeHandoff['intent'], entities: string[] = []): ConciergeHandoff => ({
   version: 1, brand: 'wanderly', intent, entities, explicitPreferences: {},
@@ -41,6 +42,50 @@ test('welcome alternatives follow trusted package names and the active compariso
   assert.ok(compare?.welcomeExamples.length);
   assert.ok(compare?.welcomeExamples.every(question => question.includes('Portugal') && question.includes('Thailand')));
   assert.doesNotMatch(compare?.welcomeExamples.join(' ') ?? '', /Bali|Japan|unknown-input/);
+});
+
+test('a single AAA question gains two current activity alternatives without copying stale or free-form input', () => {
+  const primary = 'Can you help me choose?';
+  const result = { ...travelResult, starters: [{ ...travelResult.starters[0], text: primary }] };
+  const events = journeyEvents([['DESTINATION_VIEW', 'bali'], ['FAQ_SEARCH', 'private-freeform-input']]);
+  const cases = [
+    { path: '/travel-info', search: '?destination=japan', shortlist: [], name: /Japan/, excluded: /Bali|private-freeform/ },
+    { path: '/packages/cities-seasons', search: '', shortlist: [], name: /Japan/, excluded: /Bali|private-freeform/ },
+    { path: '/compare', search: '', shortlist: ['portugal', 'thailand'], name: /Portugal.*Thailand/, excluded: /Bali|Japan|private-freeform/ },
+  ];
+  for (const entry of cases) {
+    const context = manualConciergeSuggestion(events, entry.path, entry.search, entry.shortlist);
+    const examples = nudgeConciergeWelcomeExamples(result, context?.welcomeExamples);
+    assert.equal(examples.length, 3);
+    assert.equal(new Set(examples).size, 3);
+    assert.equal(examples[0], primary);
+    assert.ok(examples.slice(1).every(text => entry.name.test(text)));
+    assert.doesNotMatch(examples.join(' '), entry.excluded);
+  }
+  assert.deepEqual(result.starters.map(starter => starter.text), [primary]);
+});
+
+test('package-list activity provides three neutral choices without inventing a destination or package', () => {
+  const context = manualConciergeSuggestion([], '/packages');
+  assert.ok(context);
+  assert.equal(context.welcomeExamples.length, 3);
+  assert.match(context.explanation, /package options you are browsing/);
+  assert.doesNotMatch(context.welcomeExamples.join(' '), /Bali|Japan|Island Rhythm|guaranteed/);
+  const result = { ...travelResult, starters: [travelResult.starters[0]] };
+  assert.equal(nudgeConciergeWelcomeExamples(result, context.welcomeExamples).length, 3);
+});
+
+test('nudge choices preserve AAA primary and followup text, deduplicate alternatives and never invent padding', () => {
+  const result = { ...travelResult, starters: [...travelResult.starters].reverse() };
+  const examples = nudgeConciergeWelcomeExamples(result, [
+    travelResult.starters[0].text.toUpperCase(), 'How can I compare trip pace?', 'Which transfers should I check?',
+  ]);
+  assert.deepEqual(examples, [...travelResult.starters.map(starter => starter.text), 'How can I compare trip pace?']);
+  const single = { ...travelResult, starters: [travelResult.starters[0]] };
+  assert.deepEqual(nudgeConciergeWelcomeExamples(single), [single.starters[0].text]);
+  assert.equal(nudgeConciergeWelcomeExamples(single, ['What should I check?']).length, 2);
+  assert.deepEqual(nudgeConciergeWelcomeExamples({ ...single, locale: 'fr-FR' }, ['English alternative']), [single.starters[0].text]);
+  assert.deepEqual(nudgeConciergeWelcomeExamples({ ...single, outcome: 'abstain', starters: [] }, ['Unrelated question']), []);
 });
 
 test('direct booking links override older packages and support package-only and default selections', () => {

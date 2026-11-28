@@ -4,6 +4,7 @@ import type { WanderlyEvent } from './events.ts';
 import { travelFaqs } from './travel-info.ts';
 import { conciergeOpeningMessage } from './concierge-message.ts';
 import { deriveMemory } from './assistance-memory.ts';
+import type { StarterResult } from '../aaa/contracts/types.ts';
 
 export function conciergePageDestination(pathname: string, search = '') {
   if (pathname === '/booking') return bookingPageSelection(search)?.destination;
@@ -81,6 +82,14 @@ function contextualWelcomeExamples(context: QuestionContext, destinationSlug?: s
     `What is included in ${pack.packageName} in ${pack.name}?`,
     `How is the itinerary paced for ${pack.packageName} in ${pack.name}?`,
   ] : []).slice(0, 3);
+  if (context.intent === 'PACKAGE_SELECTION') {
+    const scope = destination ? ` for ${destination.name}` : '';
+    return [
+      `What should I compare about the inclusions and exclusions of these packages${scope}?`,
+      `How can I compare the trip pace of these packages${scope}?`,
+      `What should I confirm before choosing a package${scope}?`,
+    ];
+  }
   if (context.intent === 'DESTINATION_COMPARISON' && context.entities.length > 1) {
     const places = context.entities.join(' and ');
     return [`Compare stay styles and transfers for ${places}.`, `How do the sample trip lengths differ for ${places}?`, `Which experiences distinguish ${places}?`];
@@ -90,6 +99,26 @@ function contextualWelcomeExamples(context: QuestionContext, destinationSlug?: s
     ...travelFaqs(destination).slice(0, 2).map(faq => `For ${destination.name}: ${faq.question}`),
   ];
   return [];
+}
+
+/** Keep AAA wording intact; fill available slots only with current, catalog-scoped alternatives. */
+export function nudgeConciergeWelcomeExamples(result: StarterResult, activityExamples: readonly string[] = []): string[] {
+  if (result.outcome === 'abstain' || !result.starters.length) return [];
+  const starters = [...result.starters].sort((a, b) => Number(b.role === 'primary') - Number(a.role === 'primary'));
+  const candidates = [
+    ...starters.map(starter => starter.text),
+    ...(result.profileId === 'wanderly' && result.locale === 'en-US' ? activityExamples : []),
+  ];
+  const seen = new Set<string>();
+  const examples: string[] = [];
+  for (const text of candidates) {
+    const key = text.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    examples.push(text);
+    if (examples.length === 3) break;
+  }
+  return examples;
 }
 
 /** Uses approved catalog signals only. Callers supply the current session's events. */
@@ -120,10 +149,11 @@ export function manualConciergeSuggestion(events: WanderlyEvent[], pathname: str
   const stay = activity?.eventType === 'HOTEL_VIEW' ? destination?.stayStyles.find(item => item.name === activity.entity) : undefined;
   if (stay) context.topic = `What should I check about the ${stay.name} stay style?`;
   const { preferredPriority } = deriveMemory(events);
-  if (!scopedDestination && !context.entities.length && !preferredPriority) return;
+  const packageBrowsing = intent === 'PACKAGE_SELECTION' && pathname === '/packages';
+  if (!scopedDestination && !context.entities.length && !preferredPriority && !packageBrowsing) return;
   return {
     initialMessage: conciergeOpeningMessage({ ...context, explicitPreferences: preferredPriority ? { priority: preferredPriority } : {} }, scopedDestination ? [scopedDestination.name] : []),
     welcomeExamples: contextualWelcomeExamples(context, scopedDestination?.slug),
-    explanation: `${booking ? 'Based on your current trip selection' : !scopedDestination && !context.entities.length && preferredPriority ? 'Based on the priority you explicitly chose' : stay ? 'Based on the stay details you opened' : activity?.eventType === 'FAQ_SEARCH' ? 'Based on the practical question you opened' : intent === 'PACKAGE_SELECTION' ? 'Based on your recent package and price views' : intent === 'DESTINATION_COMPARISON' ? 'Based on your comparison activity' : 'Based on your recent browsing'}${scopedDestination ? ` for ${scopedDestination.name}` : ''}. Choose the question if shown in chat, or copy it into your existing conversation; nothing is submitted automatically.`,
+    explanation: `${booking ? 'Based on your current trip selection' : packageBrowsing && !context.entities.length ? 'Based on the package options you are browsing' : !scopedDestination && !context.entities.length && preferredPriority ? 'Based on the priority you explicitly chose' : stay ? 'Based on the stay details you opened' : activity?.eventType === 'FAQ_SEARCH' ? 'Based on the practical question you opened' : intent === 'PACKAGE_SELECTION' ? 'Based on your recent package and price views' : intent === 'DESTINATION_COMPARISON' ? 'Based on your comparison activity' : 'Based on your recent browsing'}${scopedDestination ? ` for ${scopedDestination.name}` : ''}. Choose the question if shown in chat, or copy it into your existing conversation; nothing is submitted automatically.`,
   };
 }

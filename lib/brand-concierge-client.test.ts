@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createConciergeClient, withConciergeSuggestion, type ConciergeClientEvent } from './brand-concierge-client.ts';
+import { manualConciergeSuggestion, nudgeConciergeWelcomeExamples } from './concierge-context.ts';
+import { travelResult } from '../sites/wanderly/contract-examples.ts';
 
 function fixture({ ready = Promise.resolve(), legacy = false, acknowledge = true, delay = 0, timeoutMs = 100 }: {
   ready?: Promise<void>; legacy?: boolean; acknowledge?: boolean; delay?: number; timeoutMs?: number;
@@ -103,6 +105,27 @@ test('validated starter examples retain exact text and ordering without changing
   const f = fixture();
   await f.client.open('Primary', undefined, false, examples, () => true, true);
   assert.deepEqual(f.examples, [examples]);
+  assert.deepEqual(f.messages, [undefined]);
+});
+
+test('activity-based nudge choices use native welcome pills without auto-submit or resetting a submitted chat', async () => {
+  const f = fixture({ legacy: true });
+  const result = { ...travelResult, starters: [travelResult.starters[0]] };
+  const context = manualConciergeSuggestion([], '/travel-info', '?destination=japan');
+  const examples = nudgeConciergeWelcomeExamples(result, context?.welcomeExamples);
+  assert.equal(examples.length, 3);
+  assert.equal((await f.client.open(examples[0], undefined, false, examples, () => true, true)).status, 'opened');
+  assert.deepEqual(f.examples, [examples]);
+  assert.deepEqual(f.messages, [undefined]);
+  const config = { behavior: { input: { enableVoiceInput: false } }, text: { 'input.placeholder': 'Type your own question...' } };
+  assert.deepEqual(withConciergeSuggestion(config, examples[0], examples, true), {
+    ...config, arrays: { 'welcome.examples': examples.map(text => ({ text })) },
+  });
+  f.emit({ eventType: 'query:submitted', data: { query: examples[1] } });
+  f.emit({ eventType: 'response:completed', data: { conversationId: 'c', interactionId: 'i' } });
+  assert.equal((await f.client.open('New question', undefined, false, ['Other option'])).status, 'existing');
+  f.emit({ eventType: 'query:submitted', data: { query: 'My own typed question' } });
+  assert.equal(f.examples.length, 1);
   assert.deepEqual(f.messages, [undefined]);
 });
 

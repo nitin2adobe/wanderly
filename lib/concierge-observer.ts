@@ -5,13 +5,14 @@ type RecordEvent = (type: WanderlyEventType, metadata: Record<string, unknown>) 
 
 /** Records metadata only. Documented callbacks do not expose response text for answer validation. */
 export function createConciergeObserver({
-  activationId, assistanceType, question, record, now = Date.now,
+  activationId, assistanceType, question, questions = [], record, now = Date.now,
 }: {
-  activationId: string; assistanceType: string; question?: string;
+  activationId: string; assistanceType: string; question?: string; questions?: readonly string[];
   record: RecordEvent; now?: () => number;
 }) {
   const seen = new Set<string>();
   const interactions = new Map<string, { started?: number; completed?: number }>();
+  const suggestedQuestions = new Set([question, ...questions].filter((text): text is string => text !== undefined));
   let queries = 0;
   return (event: ConciergeClientEvent) => {
     const data = event.data;
@@ -22,7 +23,7 @@ export function createConciergeObserver({
     if (interactionId) metadata.interactionId = interactionId;
     if (event.eventType === 'query:submitted') {
       queries++;
-      record('ASSISTANCE_QUERY_SUBMITTED', { ...metadata, questionKind: data?.query === question ? 'suggested' : 'visitor', queryNumber: queries });
+      record('ASSISTANCE_QUERY_SUBMITTED', { ...metadata, questionKind: data?.query !== undefined && suggestedQuestions.has(data.query) ? 'suggested' : 'visitor', queryNumber: queries });
       return;
     }
     if (event.eventType === 'error:occurred') {
@@ -62,7 +63,7 @@ export function createConciergeEventRouter(record: RecordEvent) {
   const owners = new Map<string, Observer>();
   const completed = new Set<string>();
   return {
-    begin(activation: { activationId: string; assistanceType: string; question?: string }) {
+    begin(activation: { activationId: string; assistanceType: string; question?: string; questions?: readonly string[] }) {
       current = createConciergeObserver({ ...activation, record });
     },
     receive(event: ConciergeClientEvent) {

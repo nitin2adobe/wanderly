@@ -235,14 +235,12 @@ timeout (default 6000 ms). The timing response supplies no visitor-facing wordin
 
 Destination, package-detail and destination-filtered information pages scope
 questions to the current destination only. For example, Japan pages do not reuse
-an earlier Bali/Maldives comparison or Bali FAQ. An open window updates its
-browsing-based question on destination navigation without automatically sending
-it; after assistance consent the manual launcher also supplies a current-destination suggestion.
+an earlier Bali/Maldives comparison or Bali FAQ. Unsent welcome questions update on destination navigation without automatically
+sending them; after assistance consent the manual launcher also supplies a current-destination suggestion.
 Every manual opening recomputes its suggestion from the current session's last
 eight meaningful browsing signals: approved FAQ clicks, stay disclosures,
 package/price views and comparison actions. Recent information-selector changes
-also override an older destination URL filter. The banner explains which activity
-informed the question; an explicitly chosen priority is retained. Unknown/free-form
+also override an older destination URL filter; an explicitly chosen priority is retained. Unknown/free-form
 entities and raw event history are not copied into the Adobe prompt.
 No proactive `ASSIST` decision is required when the visitor opens chat themselves.
 Manual chat remains available during booking progression; proactive safeguards
@@ -250,7 +248,7 @@ do not block an explicit visitor request. Closing cancels queued as well as acti
 opening requests, and switching activation mode cancels an obsolete automatic
 opening.
 Unsent welcome suggestions refresh on reopening; submitted conversations retain
-their history and use the updated question banner/copy button.
+their history and continue through the normal manual input.
 Destination selectors keep the URL, visible content and concierge scope in sync,
 including query-only navigation and Back. Old FAQ clicks from a previous
 information-page visit cannot override a new destination URL; raw query text is
@@ -263,15 +261,26 @@ wording. The primary question, approved welcome alternatives and any explicitly
 chosen priority enter the SDK configuration, not raw events, policy evidence or
 the local session ID.
 
-AAA welcome examples come from a validated v1 `StarterResult`; manual welcome
-examples still use catalog/template questions.
+AAA welcome examples retain the validated v1 `StarterResult` wording, with its
+helpful primary first. If fewer than three distinct questions were returned,
+remaining slots can use current activity-based catalog/template alternatives
+for Wanderly's supported English locale. This normally gives two or three choices
+for comparison, package browsing and practical-information nudges, without another
+model call or changing the service result/provenance. Alternatives are site-rendered
+questions, not additional model-written starters. Manual welcome examples still
+use catalog/template questions.
 Destination browsing supplies relevant journey and approved FAQ examples;
 package views use actual package names, and comparisons use the trusted shortlist.
 There are zero to three pills in total, including the helpful primary; there is
-no padding with default questions. Duplicate examples are removed.
+no padding with unrelated default questions. Duplicate examples are removed.
 Examples are recomputed on opening/reopening and destination navigation. Changes
 to secondary examples also refresh an unsent welcome, but submitted conversations
-are never rebootstrapped. Same-page clicks do not continually reset an open input;
+are never rebootstrapped. In a fresh chat, clicking a native question pill submits
+that question and the existing Adobe chat renders the answer. The input remains
+available to type any other message. Existing conversations continue through the
+normal input without injecting new welcome choices or clearing history. There is
+no separate context banner or suggested-question copy panel.
+Same-page clicks do not continually reset an open input;
 their updated examples appear on reopening. Nothing is automatically submitted.
 Catalog changes reach these examples when the site is rebuilt/deployed; this does
 not automatically update Adobe's external knowledge.
@@ -285,8 +294,8 @@ input are added to these prompts. On unscoped pages, recent comparison activity
 uses the current approved shortlist; an empty comparison does not resurrect old
 destinations. Explicitly chosen priorities remain available even without browsing
 history. A truly fresh session has no personalized choices to infer and therefore
-shows general catalog examples. For a submitted Adobe conversation, the updated
-question is shown in Wanderly's banner/copy control rather than resetting history.
+shows general catalog examples. A submitted Adobe conversation keeps its existing
+transcript and manual input rather than resetting history to show new questions.
 
 AAA consumes the canonical suppression policy rather than the legacy rules/AI
 comparison preview. Exposure is recorded exactly when a nudge is shown, not when
@@ -329,8 +338,8 @@ the default nudge settings).
 Comparison scenarios land on `/compare`; the others land on the relevant
 customer page. Starting another
 scenario closes the previous chat window and resets Wanderly's session, not
-Adobe conversation history. Once a question has been submitted, use the updated
-Wanderly question banner/copy button rather than expecting new welcome pills.
+Adobe conversation history. Once a question has been submitted, use the normal
+chat input rather than expecting new welcome pills.
 Comparison replays clear and seed the visible shortlist with their actual
 destinations. Practical FAQ actions are replayed after the landing page is tracked,
 so the latest-page boundary retains the intended question.
