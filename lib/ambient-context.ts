@@ -48,13 +48,30 @@ export function conciergeJourneyContextXdm(context: ConciergeJourneyContext) {
   return { [AMBIENT_XDM_NAMESPACE]: { journeyContext: context } };
 }
 
+function readSingleDestinationParam(location: Location) {
+  let search = location.search ?? '';
+  if (!search && location.href) {
+    try { search = new URL(location.href).search; } catch { search = ''; }
+  }
+  if (!search) return undefined;
+  const values = new URLSearchParams(search).getAll('destination');
+  return values.length === 1 ? getDestination(values[0]) : undefined;
+}
+
 export function readAmbientPage(_doc: Document, location: Location, comparisonSummary?: string): AmbientPage {
   const path = redactPage(location.pathname);
   const destination = path.startsWith('/destinations/') ? getDestination(path.slice('/destinations/'.length)) : undefined;
   const pack = path.startsWith('/packages/') ? getPackage(path.slice('/packages/'.length)) : undefined;
+  const queryDestination = (path === '/travel-info' || path === '/booking')
+    ? readSingleDestinationParam(location)
+    : undefined;
   return {
     url: redactUrl(location.href), path, title: 'Wanderly',
     ...(destination ? { heading: destination.name, summary: destination.description } : {}),
+    ...(queryDestination ? {
+      heading: queryDestination.name,
+      summary: path === '/travel-info' ? queryDestination.gettingAround : queryDestination.description,
+    } : {}),
     ...(pack ? { heading: pack.packageName, summary: pack.summary } : {}),
     ...(path === '/compare' && comparisonSummary ? { summary: comparisonSummary } : {}),
   };

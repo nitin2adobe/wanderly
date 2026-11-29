@@ -13,6 +13,7 @@ import { validateContract } from '@/aaa/contracts/validate';
 import { getAaaRuntime } from '@/lib/aaa-runtime';
 import { comparisonContext, validateComparisonStarter } from '@/sites/wanderly/comparison';
 import { friendlyExplainId, provenanceLabel } from '@/lib/aaa-explain-labels';
+import { demoScenarios } from '@/lib/demo-scenarios';
 import guidelines from '@/sites/wanderly/guidelines.json';
 
 type Results = { agent: StarterResponse; templates: StarterResponse; snapshot: ComparisonSnapshot; elapsed: number };
@@ -27,6 +28,18 @@ export default function CompareDemoPage() {
   const [quiet, setQuiet] = useState(false);
   const [status, setStatus] = useState('');
   const [running, setRunning] = useState(false);
+  const [iframeSrc, setIframeSrc] = useState('/demo');
+  const [runKey, setRunKey] = useState(0);
+
+  const selectJourney = (src: string) => {
+    activeRequest.current?.abort();
+    setResults(undefined);
+    setQuiet(false);
+    setStatus('');
+    setRunning(false);
+    setIframeSrc(src);
+    setRunKey(k => k + 1);
+  };
   useEffect(() => {
     if (!aaa.enabled) {
       activeRequest.current?.abort();
@@ -127,7 +140,7 @@ export default function CompareDemoPage() {
         <ul>{(value ? value.result.starters.map((item, index) => ({ text: item.text, source: value.starterProvenance?.[index]?.source ?? 'approved' })) : defaultConciergeWelcomeExamples().map(text => ({ text, source: '' }))).map((item, index) => <li key={index}>{item.text} {item.source && <small className="agentEyeBadge">{provenanceLabel(item.source)}</small>}</li>)}</ul>
         <h3>Why</h3><p>{value?.why?.text ?? 'No dynamic explanation.'}</p>
         <h3>What Concierge receives</h3>
-        <p className="muted">Preview only: copy of tenant config, verify before the pitch. Actual delivery depends on opening chat.</p>
+        <p className="muted">Preview of the XDM payload sent to Brand Concierge when the visitor opens chat.</p>
         <pre className="comparisonAmbient">{ambient}</pre>
         <h3>Latency</h3><p>{agent ? `${results.elapsed} ms end-to-end comparison request.` : value ? 'Local templates; included in comparison request.' : 'No agent request.'}</p>
       </>}
@@ -137,7 +150,18 @@ export default function CompareDemoPage() {
     <h1 className="display">Compare the approaches.</h1>
     <p className="muted">Run a journey in the customer site, then compare the same moment without recording another nudge exposure.</p>
     <GroundingScoreboard />
-    <div className="liveSite"><iframe ref={frame} title="Customer journey" src="/demo" /></div>
+    <div className="scenarioTabs" role="tablist" aria-label="Scenario">
+      {demoScenarios.map(s => {
+        const targetSrc = `/demo?run=${s.id}`;
+        const active = iframeSrc === targetSrc;
+        return (
+          <button key={s.id} type="button" role="tab" aria-selected={active} className={active ? 'active' : ''} onClick={() => selectJourney(targetSrc)}>{s.title}</button>
+        );
+      })}
+      <button type="button" role="tab" aria-selected={iframeSrc === '/demo'} className={iframeSrc === '/demo' ? 'active' : ''} onClick={() => selectJourney('/demo')}>Manual journey</button>
+      {iframeSrc !== '/demo' && <button type="button" className="replay" onClick={() => selectJourney(iframeSrc)}>↻ Replay</button>}
+    </div>
+    <div className="liveSite"><iframe key={runKey} ref={frame} title="Customer journey" src={iframeSrc} /></div>
     <div className="agentActions"><button className="btn" type="button" disabled={running} onClick={() => void run()}>{running ? 'Running comparison…' : 'Run comparison'}</button></div>
     {status && <p role="alert">{status}</p>}
     {quiet && <p role="status">No eligible assistance moment or a safety safeguard is active.</p>}

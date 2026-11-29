@@ -11,6 +11,7 @@ export type TimingEntry = {
   judgments?: { welcomeNow: string; makingProgress: string; stuck: string }; confidence?: string;
 };
 export const AAA_TIMING_CHANGED = 'aaa:timing';
+export const TIMING_CLIENT_TIMEOUT_MS = 9000;
 const entries: TimingEntry[] = [];
 type TimingSession = { failures: number; fallback: boolean; running: boolean; seen: Set<string>; queued?: {
   start: () => Promise<TimingEntry | undefined>; resolve: (value: TimingEntry | undefined) => void;
@@ -162,7 +163,7 @@ export function createTimingController(provider: ActivationProvider, fetchImpl: 
     try {
       const response = await fetchImpl('/api/aaa/moment', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(request), signal: AbortSignal.timeout(6000),
+        body: JSON.stringify(request), signal: AbortSignal.timeout(TIMING_CLIENT_TIMEOUT_MS),
       });
       if (response.status === 429) {
         entry = { ...base, source: 'agent.failed', outcome: 'silent', reasonCodes: ['timing.rate_limited'] };

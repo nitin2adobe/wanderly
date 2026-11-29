@@ -306,3 +306,12 @@ test('a failed welcome reset is retried rather than treated as configured', asyn
   f.fail();
   assert.equal(await f.client.resetWelcome(['Default']), 'reset');
 });
+
+test('welcome reset re-bootstraps and clears conversation even when default examples match', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.client.open(undefined, undefined, false, ['Default']), { status: 'opened' });
+  f.emit({ eventType: 'query:submitted', data: { query: 'Manual' } });
+  assert.equal(await f.client.resetWelcome(['Default']), 'reset');
+  assert.deepEqual(await f.client.open('New AAA primary', undefined, false, ['New AAA primary'], () => true, true), { status: 'opened' });
+  assert.deepEqual(f.examples, [['Default'], ['Default'], ['New AAA primary']]);
+});

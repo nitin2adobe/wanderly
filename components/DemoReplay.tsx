@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAaaAvailability } from '@/components/AaaConsent';
 import { resetDestinationComparison } from '@/components/DestinationComparison';
-import { CONCIERGE_CLOSE_EVENT, openConciergeManually } from '@/lib/concierge-connector';
+import { CONCIERGE_RESET_EVENT, openConciergeManually } from '@/lib/concierge-connector';
 import { clearCurrentSession, getSessionId, track } from '@/lib/tracking';
 import { assertDemoReplayActive, failDemoReplay, getDemoReplaySnapshot, getServerDemoReplaySnapshot, replayDelay, resetDemoReplay, runDemoReplay, startDemoReplay, stopDemoReplay, subscribeDemoReplay } from '@/lib/demo-replay';
 import type { DemoStep } from '@/lib/demo-scenarios';
@@ -57,7 +57,7 @@ export default function DemoReplay() {
       chatRequest.current = undefined;
       setChatOpening(false);
       setChatError('');
-      window.dispatchEvent(new Event(CONCIERGE_CLOSE_EVENT));
+      window.dispatchEvent(new Event(CONCIERGE_RESET_EVENT));
       clearCurrentSession(getSessionId());
       resetDestinationComparison();
       if (aaa.enabled) track('SESSION_START', window.location.pathname);

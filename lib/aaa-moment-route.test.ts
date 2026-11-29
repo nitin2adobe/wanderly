@@ -3,7 +3,7 @@ import test from 'node:test';
 import requestExample from '../aaa/contracts/timing/moment-request-1.example.json' with { type: 'json' };
 import resultExample from '../aaa/contracts/timing/moment-result-1.example.json' with { type: 'json' };
 import profile from '../sites/wanderly/profile.json' with { type: 'json' };
-import { handleMomentRequest } from './aaa-moment-route.ts';
+import { DEFAULT_TIMING_PROXY_TIMEOUT_MS, handleMomentRequest } from './aaa-moment-route.ts';
 
 const requestBody = () => {
   const body = structuredClone(requestExample);
@@ -67,6 +67,53 @@ test('timing proxy validates both boundaries and handles an unavailable service'
   } finally {
     if (previousEndpoint === undefined) delete process.env.AAA_STARTER_SERVICE_URL;
     else process.env.AAA_STARTER_SERVICE_URL = previousEndpoint;
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('timing proxy defaults timeout to 7500ms and honors explicit AAA_TIMING_TIMEOUT_MS', async () => {
+  assert.equal(DEFAULT_TIMING_PROXY_TIMEOUT_MS, 7500);
+  const previousEndpoint = process.env.AAA_STARTER_SERVICE_URL;
+  const previousTimeout = process.env.AAA_TIMING_TIMEOUT_MS;
+  const previousFetch = globalThis.fetch;
+  const originalAbortTimeout = AbortSignal.timeout;
+  const recordedTimeouts: number[] = [];
+  let lastSignal: AbortSignal | undefined;
+  let passedSignal: AbortSignal | null | undefined;
+  try {
+    process.env.AAA_STARTER_SERVICE_URL = 'http://127.0.0.1:12345/aaa/starters';
+    AbortSignal.timeout = ((ms: number) => {
+      recordedTimeouts.push(ms);
+      lastSignal = originalAbortTimeout.call(AbortSignal, ms);
+      return lastSignal;
+    }) as typeof AbortSignal.timeout;
+    globalThis.fetch = async (_input, init) => {
+      passedSignal = init?.signal;
+      return Response.json(resultExample);
+    };
+
+    delete process.env.AAA_TIMING_TIMEOUT_MS;
+    const defaultResponse = await handleMomentRequest(request(requestBody()));
+    assert.equal(defaultResponse.status, 200);
+    assert.equal(recordedTimeouts[0], DEFAULT_TIMING_PROXY_TIMEOUT_MS);
+    assert.ok(recordedTimeouts[0] > 7000);
+    assert.equal(passedSignal, lastSignal);
+
+    process.env.AAA_TIMING_TIMEOUT_MS = '8200';
+    const configuredResponse = await handleMomentRequest(request(requestBody()));
+    assert.equal(configuredResponse.status, 200);
+    assert.equal(recordedTimeouts[1], 8200);
+
+    process.env.AAA_TIMING_TIMEOUT_MS = 'invalid';
+    const invalidResponse = await handleMomentRequest(request(requestBody()));
+    assert.equal(invalidResponse.status, 200);
+    assert.equal(recordedTimeouts[2], DEFAULT_TIMING_PROXY_TIMEOUT_MS);
+  } finally {
+    AbortSignal.timeout = originalAbortTimeout;
+    if (previousEndpoint === undefined) delete process.env.AAA_STARTER_SERVICE_URL;
+    else process.env.AAA_STARTER_SERVICE_URL = previousEndpoint;
+    if (previousTimeout === undefined) delete process.env.AAA_TIMING_TIMEOUT_MS;
+    else process.env.AAA_TIMING_TIMEOUT_MS = previousTimeout;
     globalThis.fetch = previousFetch;
   }
 });

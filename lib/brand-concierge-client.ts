@@ -126,7 +126,7 @@ export function createConciergeClient({
       const questions = welcomeQuestions(undefined, examples);
       const examplesKey = JSON.stringify(questions);
       const request = queue.then(() => new Promise<'reset' | 'unchanged'>((resolve, reject) => {
-        if (disposed || !initialized || (configuredQuestion === undefined && configuredExamples === examplesKey)) { resolve('unchanged'); return; }
+        if (disposed || !initialized || (!hasConversation && configuredQuestion === undefined && configuredExamples === examplesKey)) { resolve('unchanged'); return; }
         let settled = false;
         const finish = (result?: 'reset', error?: Error) => {
           if (settled) return;
