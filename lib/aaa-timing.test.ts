@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { travelJourney, travelProfile } from '../sites/wanderly/contract-examples.ts';
 import type { ActivationProvider, ActivationSnapshot } from './aaa-activation.ts';
-import { createTimingController, type TimingEntry } from './aaa-timing.ts';
+import { TIMING_CLIENT_TIMEOUT_MS, createTimingController, type TimingEntry } from './aaa-timing.ts';
 import type { DecisionPoint } from './aaa-decision-points.ts';
 import { validateContract } from '../aaa/contracts/validate.ts';
 import reviewedProfile from '../sites/wanderly/profile.json' with { type: 'json' };
-import { handleMomentRequest } from './aaa-moment-route.ts';
+import { DEFAULT_TIMING_PROXY_TIMEOUT_MS, handleMomentRequest } from './aaa-moment-route.ts';
 
 function fixture() {
   let snapshot: ActivationSnapshot | undefined = {
@@ -193,5 +193,36 @@ test('controller and proxy exchange a validated decision without bypassing safeg
     globalThis.fetch = oldFetch;
     if (oldEndpoint === undefined) delete process.env.AAA_STARTER_SERVICE_URL;
     else process.env.AAA_STARTER_SERVICE_URL = oldEndpoint;
+  }
+});
+
+test('client timing timeout is 9000ms (> proxy default) and passed via AbortSignal.timeout', async () => {
+  assert.equal(TIMING_CLIENT_TIMEOUT_MS, 9000);
+  assert.ok(TIMING_CLIENT_TIMEOUT_MS > DEFAULT_TIMING_PROXY_TIMEOUT_MS);
+
+  const f = fixture();
+  const originalAbortTimeout = AbortSignal.timeout;
+  const recordedTimeouts: number[] = [];
+  let createdSignal: AbortSignal | undefined;
+  let receivedSignal: AbortSignal | null | undefined;
+  try {
+    AbortSignal.timeout = ((ms: number) => {
+      recordedTimeouts.push(ms);
+      createdSignal = originalAbortTimeout.call(AbortSignal, ms);
+      return createdSignal;
+    }) as typeof AbortSignal.timeout;
+    const controller = createTimingController(f.provider, async (url, init) => {
+      assert.equal(url, '/api/aaa/moment');
+      receivedSignal = init?.signal;
+      return f.response(url, init);
+    });
+    const entry = await controller.decide(f.point(1), 0);
+    assert.equal(entry?.outcome, 'assist');
+    assert.deepEqual(recordedTimeouts, [TIMING_CLIENT_TIMEOUT_MS]);
+    assert.ok(receivedSignal instanceof AbortSignal);
+    assert.equal(receivedSignal, createdSignal);
+    assert.equal(receivedSignal.aborted, false);
+  } finally {
+    AbortSignal.timeout = originalAbortTimeout;
   }
 });

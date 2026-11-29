@@ -3,6 +3,8 @@ import { createProfileRegistry, DEMO_EXPOSURE_POLICY } from '../aaa/profile/load
 import reviewedProfile from '../sites/wanderly/profile.json' with { type: 'json' };
 import { createRateLimiter, readJsonBody } from './request-guard.ts';
 
+export const DEFAULT_TIMING_PROXY_TIMEOUT_MS = 7500;
+
 const allow = createRateLimiter(60, 60_000);
 const inFlight = new Set<string>();
 const registry = createProfileRegistry({ policy: DEMO_EXPOSURE_POLICY });
@@ -28,7 +30,7 @@ export async function handleMomentRequest(request: Request) {
   if (inFlight.has(sessionId)) return error(429, 'timing.in_flight');
   inFlight.add(sessionId);
   const configuredTimeout = Number(process.env.AAA_TIMING_TIMEOUT_MS);
-  const timeout = Number.isSafeInteger(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 6000;
+  const timeout = Number.isSafeInteger(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : DEFAULT_TIMING_PROXY_TIMEOUT_MS;
   try {
     const response = await fetch(new URL('./moment', endpoint), {
       method: 'POST',

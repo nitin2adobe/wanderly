@@ -4,6 +4,7 @@ import { retailJourney, retailProfile } from '../sites/retail/contract-examples.
 import { travelJourney, travelProfile } from '../sites/wanderly/contract-examples.ts';
 import deployedProfile from '../sites/wanderly/profile.json' with { type: 'json' };
 import { validateContract } from '../aaa/contracts/validate.ts';
+import { buildFallbackVisitorBrief } from './aaa-visitor-brief.ts';
 import { conciergeJourneyContextXdm } from './ambient-context.ts';
 import {
   createConciergeJourneyContextReader,
@@ -140,4 +141,85 @@ test('includes a bounded visitor brief only when the complete XDM block fits', (
   const rendered = JSON.stringify(conciergeJourneyContextXdm(unicode));
   assert.ok(Array.from(rendered).length <= MAX_CONCIERGE_CONTEXT_CODE_POINTS);
   assert.ok(new TextEncoder().encode(rendered).byteLength <= MAX_CONCIERGE_CONTEXT_UTF8_BYTES);
+});
+
+test('reader uses getVisitorBrief if present and falls back to buildFallbackVisitorBrief only when chat is open', () => {
+  const deployed = validateContract('SiteProfile', deployedProfile);
+  assert.ok(deployed.valid);
+  const wanderlyJourney = {
+    ...travelJourney,
+    profileId: deployed.value.profileId,
+    profileVersion: deployed.value.profileVersion,
+    page: { pageInstanceId: 'page-c', pageRevision: 2, pageType: 'comparison' },
+    raw: {
+      signals: [{
+        ...travelJourney.raw.signals[0],
+        signalId: 'sig-cmp',
+        kind: 'entity.compared' as const,
+        pageInstanceId: 'page-c',
+        pageRevision: 2,
+        pageType: 'comparison',
+        entityIds: ['bali', 'switzerland'],
+        attributes: { entityType: 'destination' },
+      }],
+    },
+    facets: [
+      { facetId: 'pace', valueIds: ['relaxed'], provenance: 'explicit' as const, sourceSignalIds: ['sig-f1'], updatedAt: '2026-11-25T10:01:30Z' },
+      { facetId: 'priority', valueIds: ['budget'], provenance: 'explicit' as const, sourceSignalIds: ['sig-f2'], updatedAt: '2026-11-25T10:01:31Z' },
+    ],
+  };
+
+  let chatOpen = false;
+  let storedBrief: string | undefined;
+  const read = createConciergeJourneyContextReader({
+    getProfile: () => deployed.value,
+    getCanonicalJourney: () => wanderlyJourney,
+    getCurrentPage: () => wanderlyJourney.page,
+    getVisitorBrief: () => storedBrief,
+    isChatOpen: () => chatOpen,
+    getComparisonSelection: () => ['bali', 'switzerland'],
+  });
+
+  // Closed chat never attaches visitorBrief even when fallback data exists
+  assert.equal(read()?.fields.visitorBrief, undefined);
+
+  // Open chat with no stored brief falls back to deterministic brief
+  chatOpen = true;
+  const expectedFallback = buildFallbackVisitorBrief(wanderlyJourney, ['bali', 'switzerland']);
+  assert.ok(expectedFallback);
+  assert.equal(read()?.fields.visitorBrief, expectedFallback);
+
+  // Open chat with stored brief prefers getVisitorBrief
+  storedBrief = 'Fresh activation brief';
+  assert.equal(read()?.fields.visitorBrief, 'Fresh activation brief');
+
+  // Closed chat with stored brief cleared does not attach fallback
+  storedBrief = undefined;
+  chatOpen = false;
+  assert.equal(read()?.fields.visitorBrief, undefined);
+});
+
+test('deployed Wanderly profile includes facets in contextMap and fits facets plus a 400-char visitorBrief', () => {
+  const deployed = validateContract('SiteProfile', deployedProfile);
+  assert.ok(deployed.valid);
+  assert.ok(deployed.value.contextMap.fields.some(field => field.key === 'facets' && field.from === 'facets'));
+  const journeyWithFacets = {
+    ...travelJourney,
+    facets: [
+      { facetId: 'pace', valueIds: ['relaxed'], provenance: 'explicit' as const, sourceSignalIds: ['sig-1'], updatedAt: '2026-11-25T10:01:30Z' },
+      { facetId: 'priority', valueIds: ['budget'], provenance: 'explicit' as const, sourceSignalIds: ['sig-2'], updatedAt: '2026-11-25T10:01:31Z' },
+    ],
+  };
+  const brief = 'x'.repeat(400);
+  const packaged = packageConciergeJourneyContext(deployed.value, journeyWithFacets, brief);
+  assert.ok(packaged);
+  assert.equal(
+    packaged.fields.facets,
+    JSON.stringify([
+      { facetId: 'pace', valueIds: ['relaxed'] },
+      { facetId: 'priority', valueIds: ['budget'] },
+    ]),
+  );
+  assert.equal(packaged.fields.visitorBrief, brief);
+  assert.ok(Array.from(JSON.stringify(conciergeJourneyContextXdm(packaged))).length <= deployed.value.contextMap.maxChars);
 });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { brandIdForPath } from '@/lib/brand-config';
-import { adobeConnector, CONCIERGE_OPEN_EVENT, CONCIERGE_CLOSE_EVENT, isHiddenConciergeRoute, type ConciergeOpenOptions, type ConciergeOpenRequest } from '@/lib/concierge-connector';
+import { adobeConnector, CONCIERGE_OPEN_EVENT, CONCIERGE_CLOSE_EVENT, CONCIERGE_RESET_EVENT, isHiddenConciergeRoute, type ConciergeOpenOptions, type ConciergeOpenRequest } from '@/lib/concierge-connector';
 import { createConciergeClient, withConciergeSuggestion, type ConciergeBootstrapOptions, type ConciergeOpenResult } from '@/lib/brand-concierge-client';
 import { isForwardProgress } from '@/lib/assistance-policy';
 import { buildJourneyContext } from '@/lib/journey-context';
@@ -45,6 +45,8 @@ export default function BrandConcierge() {
     getCanonicalJourney,
     getCurrentPage,
     getVisitorBrief: () => visitorBriefStore.get(isOpenRef.current),
+    isChatOpen: () => isOpenRef.current,
+    getComparisonSelection: () => getComparisonSelection() ?? [],
   });
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -282,19 +284,28 @@ export default function BrandConcierge() {
         else console.error('Unable to open Brand Concierge manually:', error);
       });
     };
-    const onClose = () => {
+    const hideDialog = () => {
       visitorBriefStore.clear();
       openSequence.current++;
       clientRef.current?.cancel();
       isOpenRef.current = false;
       setIsOpen(false);
+    };
+    const onClose = () => {
+      hideDialog();
       launcherRef.current?.focus();
+    };
+    const onReset = () => {
+      hideDialog();
+      void clientRef.current?.resetWelcome(defaultConciergeWelcomeExamples()).catch(error => console.error('Unable to reset Brand Concierge welcome:', error));
     };
     window.addEventListener(CONCIERGE_OPEN_EVENT, onOpen);
     window.addEventListener(CONCIERGE_CLOSE_EVENT, onClose);
+    window.addEventListener(CONCIERGE_RESET_EVENT, onReset);
     return () => {
       window.removeEventListener(CONCIERGE_OPEN_EVENT, onOpen);
       window.removeEventListener(CONCIERGE_CLOSE_EVENT, onClose);
+      window.removeEventListener(CONCIERGE_RESET_EVENT, onReset);
     };
   }, []);
 

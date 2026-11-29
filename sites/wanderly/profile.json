@@ -901,7 +901,7 @@
     ]
   },
   "contextMap": {
-    "maxChars": 600,
+    "maxChars": 800,
     "fields": [
       {
         "key": "pageType",
@@ -914,6 +914,10 @@
       {
         "key": "inProgress",
         "from": "derived.inProgress.status"
+      },
+      {
+        "key": "facets",
+        "from": "facets"
       }
     ]
   },

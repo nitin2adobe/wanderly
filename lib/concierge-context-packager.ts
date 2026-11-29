@@ -1,4 +1,5 @@
 import type { JourneyState, PageRef, SiteProfile } from '../aaa/contracts/types.ts';
+import { buildFallbackVisitorBrief } from './aaa-visitor-brief.ts';
 
 export const ADAPTIVE_ASSISTANCE_XDM_NAMESPACE = '_adaptiveAssistance';
 export const MAX_CONCIERGE_CONTEXT_CODE_POINTS = 2_048;
@@ -16,6 +17,8 @@ export type ConciergeJourneyContextSources = {
   getCanonicalJourney: () => JourneyState | undefined;
   getCurrentPage: () => PageRef | undefined;
   getVisitorBrief?: () => string | undefined;
+  isChatOpen?: () => boolean;
+  getComparisonSelection?: () => readonly string[];
 };
 
 const safeId = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -89,6 +92,8 @@ export function createConciergeJourneyContextReader(sources: ConciergeJourneyCon
       || journey.page.pageInstanceId !== page.pageInstanceId
       || journey.page.pageRevision !== page.pageRevision
       || journey.page.pageType !== page.pageType) return undefined;
-    return packageConciergeJourneyContext(profile, journey, sources.getVisitorBrief?.());
+    const brief = sources.getVisitorBrief?.()
+      ?? (sources.isChatOpen?.() ? buildFallbackVisitorBrief(journey, sources.getComparisonSelection?.(), profile) : undefined);
+    return packageConciergeJourneyContext(profile, journey, brief);
   };
 }

@@ -16,6 +16,7 @@ export type ConciergeConnector = {
 
 export const CONCIERGE_OPEN_EVENT = 'wanderly:concierge-open';
 export const CONCIERGE_CLOSE_EVENT = 'wanderly:concierge-close';
+export const CONCIERGE_RESET_EVENT = 'wanderly:concierge-reset';
 
 const HIDDEN_ROUTES = ['/agent', '/booking', '/concierge-knowledge'];
 const HIDDEN_EXACT = ['/demo', '/demo/live', '/demo/compare'];

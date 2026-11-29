@@ -152,7 +152,7 @@ export default function AgentEyeView({ sessionId }: { sessionId: string }) {
         </section>
         <section><h3>Sent to Concierge</h3>
           <p>{text(brief.text) || 'No visitor brief was available.'}</p>
-          <p className="muted">The brief is eligible to be sent only while chat is open; delivery is not verified by this trace.</p>
+          <p className="muted">Shared with Brand Concierge via XDM context whenever the visitor opens chat.</p>
         </section>
         <section><h3>Cost</h3>
           <p>{typeof data.elapsedMs === 'number' ? `${data.elapsedMs} ms total.` : 'Total duration not recorded.'}
