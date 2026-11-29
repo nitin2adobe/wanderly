@@ -2,12 +2,12 @@ import { getAaaRuntime } from '../../lib/aaa-runtime.ts';
 import { getSessionId } from '../../lib/tracking';
 import type { ActivationProvider } from '../../lib/aaa-activation.ts';
 import {
-  getCanonicalJourney, getCurrentMoment, evaluateCurrentSuppression, recordNudgeShown, recordNudgeDismissed, getComparisonSelection, refreshNudgeSettings,
+  getCanonicalJourney, getCurrentMoment, evaluateCurrentSuppression, recordNudgeShown, recordNudgeDismissed, getComparisonSelection, refreshNudgeSettings, refreshActiveProfile,
 } from './aaa.ts';
 
 /** Wanderly wiring only; activation itself never derives signals or duplicates suppression policy. */
 export const wanderlyActivation: ActivationProvider = {
-  refresh: () => refreshNudgeSettings(true),
+  refresh: async () => { await Promise.all([refreshNudgeSettings(true), refreshActiveProfile(true)]); },
   read(currentNudge, visitorActivation = false) {
     const availability = getAaaRuntime().get();
     if (!availability.enabled || !getSessionId()) return;

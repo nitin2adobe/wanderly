@@ -4,7 +4,7 @@ import { travelFaqs } from './travel-info.ts';
 
 export function conciergeKnowledge() {
   const content = {
-    disclaimer: 'Wanderly is a fictional demo. Prices, stays, routes and availability are illustrative, not live quotes or reservations.',
+    disclaimer: 'Wanderly showcases curated sample itineraries. Prices, stays, routes and availability are illustrative, not live quotes or reservations.',
     priceBasis: 'USD per person, two adults sharing. International flights, insurance and unlisted extras are excluded. Never infer a party total or child/single price.',
     guardrails: [
       'Use only these catalog facts for package prices, nights, pacing and inclusions. Acknowledge missing details instead of inventing facts.',

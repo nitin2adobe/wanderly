@@ -1,14 +1,11 @@
 import { validateContract } from '../aaa/contracts/validate.ts';
-import { createProfileRegistry, DEMO_EXPOSURE_POLICY } from '../aaa/profile/loader.ts';
-import reviewedProfile from '../sites/wanderly/profile.json' with { type: 'json' };
+import { resolveServerProfile } from './aaa-active-profile-service.ts';
 import { createRateLimiter, readJsonBody } from './request-guard.ts';
 
 export const DEFAULT_TIMING_PROXY_TIMEOUT_MS = 7500;
 
 const allow = createRateLimiter(60, 60_000);
 const inFlight = new Set<string>();
-const registry = createProfileRegistry({ policy: DEMO_EXPOSURE_POLICY });
-registry.publish(reviewedProfile);
 const headers = { 'cache-control': 'no-store' };
 const error = (status: number, code: string) => Response.json({ reasonCodes: [code] }, { status, headers });
 
@@ -21,10 +18,14 @@ export async function handleMomentRequest(request: Request) {
   if (!envelope.valid) return error(400, 'request.invalid');
   const inner = validateContract('StarterRequest', envelope.value.request);
   if (!inner.valid) return error(400, 'request.invalid');
-  const state = registry.state();
-  if (!state.enabled || state.active.profile.profileId !== inner.value.journey.profileId
-    || state.active.profile.profileVersion !== inner.value.journey.profileVersion) return error(503, 'profile.unavailable');
   const endpoint = process.env.AAA_STARTER_SERVICE_URL;
+  const origin = process.env.AAA_STARTER_ORIGIN ?? 'http://localhost:3000';
+  const activeProfile = await resolveServerProfile(
+    inner.value.journey.profileId,
+    inner.value.journey.profileVersion,
+    { endpoint, origin },
+  );
+  if (!activeProfile) return error(503, 'profile.unavailable');
   if (!endpoint) return error(503, 'timing.unavailable');
   const sessionId = inner.value.journey.sessionId;
   if (inFlight.has(sessionId)) return error(429, 'timing.in_flight');

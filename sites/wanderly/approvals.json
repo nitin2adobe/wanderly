@@ -72,7 +72,7 @@
     "tenantId": "tenant-wanderly-demo",
     "templateId": "t-sample-package",
     "locale": "en-US",
-    "textSha256": "7e75c8ca014d5ac7d5629a744c47abef7d989f3f3bee5e372d5df6c3a32d9241",
+    "textSha256": "87bc890ffa9495fa7aaec6a6050a01f1cf5e8aba0b577ce2e63fb73edc236b78",
     "kind": "commercial",
     "evidenceIds": [
       "ev-package-comparison",
