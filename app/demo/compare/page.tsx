@@ -11,6 +11,7 @@ import { validateContextualStarters } from '@/lib/aaa-contextual-starters';
 import { staleStarterReason, type StarterResponse } from '@/lib/aaa-starters';
 import { validateContract } from '@/aaa/contracts/validate';
 import { getAaaRuntime } from '@/lib/aaa-runtime';
+import { refreshActiveProfile } from '@/sites/wanderly/aaa';
 import { comparisonContext, validateComparisonStarter } from '@/sites/wanderly/comparison';
 import { friendlyExplainId, provenanceLabel } from '@/lib/aaa-explain-labels';
 import { demoScenarios } from '@/lib/demo-scenarios';
@@ -60,6 +61,7 @@ export default function CompareDemoPage() {
     setResults(undefined);
     setQuiet(false);
     setStatus('');
+    await refreshActiveProfile(true);
     const availability = getAaaRuntime().get();
     if (!availability.enabled) { setStatus('Allow assistance before running the comparison.'); return; }
     const target = frame.current?.contentWindow;

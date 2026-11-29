@@ -6,6 +6,7 @@ import { getConsentAuthority } from '../../lib/aaa-consent.ts';
 import { destinations, getDestination, getPackage } from '../../lib/data.ts';
 import { SESSION_STORAGE_KEY, type WanderlyEvent } from '../../lib/events.ts';
 import { redactPage } from '../../lib/aaa-privacy.ts';
+import { createActiveProfileClient } from '../../lib/aaa-active-profile.ts';
 import { createNudgeSettingsClient } from '../../lib/aaa-nudge-settings.ts';
 import reviewedProfile from './profile.json' with { type: 'json' };
 import { faqDestinationId, packagePaceSelection } from './signals.ts';
@@ -15,8 +16,26 @@ export const NUDGE_SETTINGS_CHANGED = 'aaa:nudge-settings-changed';
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 let runtime: ReturnType<typeof createJourneyRuntime> | undefined;
 let settingsClient: ReturnType<typeof createNudgeSettingsClient> | undefined;
+let profileClient: ReturnType<typeof createActiveProfileClient> | undefined;
 let flow: { sessionId: string; id: string } | undefined;
 const diagnostic = (value: RuntimeDiagnostic) => console.warn('AAA diagnostic', value);
+
+function getProfileClient() {
+  if (typeof window === 'undefined') return undefined;
+  profileClient ??= createActiveProfileClient({
+    profileId: reviewedProfile.profileId,
+    enabled: () => getAaaRuntime().get().enabled,
+    currentVersion: () => {
+      const state = getAaaRuntime().get();
+      return state.enabled ? state.active.profile.profileVersion : undefined;
+    },
+    publish: profile => getAaaRuntime().publish(profile).ok,
+    onUpdated: () => window.dispatchEvent(new Event(AAA_CHANGED)),
+  });
+  return profileClient;
+}
+
+export async function refreshActiveProfile(force = false) { await getProfileClient()?.refresh(force); }
 
 function getSettingsClient() {
   if (typeof window === 'undefined') return undefined;
@@ -133,11 +152,17 @@ export function getComparisonSelection(): string[] | undefined {
 export function startCanonicalInputs(): () => void {
   if (typeof window === 'undefined') return () => {};
   const settings = getSettingsClient();
+  const activeProfile = getProfileClient();
   settings?.initialize();
   void settings?.refresh();
+  void activeProfile?.refresh();
   const refreshOnReturn = () => {
-    if (document.visibilityState === 'visible') void settings?.refresh();
+    if (document.visibilityState === 'visible') {
+      void settings?.refresh();
+      void activeProfile?.refresh();
+    }
   };
+  const poll = window.setInterval(refreshOnReturn, 5_000);
   window.addEventListener('focus', refreshOnReturn);
   document.addEventListener('visibilitychange', refreshOnReturn);
   const host = window as Window & { aaa?: typeof aaa; adobeDataLayer?: DataLayer };
@@ -151,10 +176,14 @@ export function startCanonicalInputs(): () => void {
   const layer = host.adobeDataLayer ??= [];
   const acdl = connectDataLayer(layer, collector, () => diagnostic({ code: 'signal.invalid', source: 'acdl' }));
   return () => {
+    window.clearInterval(poll);
     window.removeEventListener('focus', refreshOnReturn);
     document.removeEventListener('visibilitychange', refreshOnReturn);
     attributes(); acdl();
-    if (!getAaaRuntime().get().enabled) settings?.reset();
+    if (!getAaaRuntime().get().enabled) {
+      settings?.reset();
+      activeProfile?.reset();
+    }
     if (host.aaa === aaa) host.aaa = previous;
   };
 }

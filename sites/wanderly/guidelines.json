@@ -179,7 +179,7 @@
     {
       "playbookId": "sample-package",
       "locale": "en-US",
-      "intent": "Explain the fictional sample package and its limitations",
+      "intent": "Explain the sample package and its limitations",
       "tone": "Clear and neutral",
       "allowedClaims": [],
       "aspects": [],

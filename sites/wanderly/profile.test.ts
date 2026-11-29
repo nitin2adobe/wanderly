@@ -64,7 +64,7 @@ test('demo catalog and offer claims match lib/data rather than invented discount
   const pack = packages.find(item => item.id === offer.entityIds[0])!;
   assert.equal(offer.samplePrice, pack.price);
   assert.ok(pack.excluded.includes('International flights and travel insurance'));
-  assert.match(offer.description, /Fictional demo content only; no discount, real availability or bookable offer/);
+  assert.match(offer.description, /Sample itinerary content only; no discount, real availability or bookable offer/);
   assert.ok(evidence[0].summary['en-US'].includes(`${packages[0].nights} nights with ${packages[0].pace}`));
   assert.ok(evidence[0].summary['en-US'].includes(`${packages[1].nights} nights with ${packages[1].pace}`));
   for (const destination of destinations) {

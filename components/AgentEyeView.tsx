@@ -85,6 +85,14 @@ export default function AgentEyeView({ sessionId }: { sessionId: string }) {
   const why = object(data?.why);
   const models = list(data?.modelCalls).map(object);
   return <section className="agentEye panel" aria-labelledby="agent-eye-title">
+    <div className="adobeAgentEyebrow">
+      <span className="adobeMark" aria-hidden="true">
+        <svg viewBox="0 0 24 22" width="13" height="12" focusable="false">
+          <path d="M14.7 0H24v21.6L14.7 0zM9.3 0H0v21.6L9.3 0zM12 8l5.6 13.6h-3.8l-1.7-4.3H8.1L12 8z"/>
+        </svg>
+      </span>
+      <span>Adobe Experience Cloud · Agent Runtime</span>
+    </div>
     <h2 id="agent-eye-title">The agent’s view</h2>
     <p className="muted">A visitor-safe record of this decision, not a model transcript.</p>
     {process.env.NEXT_PUBLIC_AAA_TIMING === 'agent' && <section aria-labelledby="timing-title">

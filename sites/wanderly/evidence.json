@@ -9,7 +9,7 @@
       "bali-slow-living"
     ],
     "summary": {
-      "en-US": "Fictional demo: Island Rhythm is 7 nights with Balanced pace. Bali Slow Living is 9 nights with Relaxed pace. Actual availability and a final quote are not established."
+      "en-US": "Island Rhythm is 7 nights with Balanced pace. Bali Slow Living is 9 nights with Relaxed pace. Actual availability and a final quote are not established."
     },
     "sourcePath": "lib/data.ts"
   },
@@ -25,7 +25,7 @@
       "practical-planning"
     ],
     "summary": {
-      "en-US": "Fictional demo: Japan involves more walking and luggage changes than an island trip. Leave space for luggage on intercity travel days; check room size and bedding for your party."
+      "en-US": "Japan involves more walking and luggage changes than an island trip. Leave space for luggage on intercity travel days; check room size and bedding for your party."
     },
     "sourcePath": "lib/data.ts"
   },
@@ -41,7 +41,7 @@
       "sample-price"
     ],
     "summary": {
-      "en-US": "Fictional demo: Island Rhythm is 7 nights, Balanced pace, with an Ubud retreat and coastal pool villa. The sample price is $2,190. International flights and travel insurance are excluded. This is not a live offer, availability check or quote."
+      "en-US": "Island Rhythm is 7 nights, Balanced pace, with an Ubud retreat and coastal pool villa. The sample price is $2,190. International flights and travel insurance are excluded. This is not a live offer, availability check or quote."
     },
     "sourcePath": "lib/data.ts"
   },
@@ -165,9 +165,9 @@
       "bali"
     ],
     "summary": {
-      "en-US": "Fictional demo: Bali sample package prices vary with trip length and stay; confirm transfers and exclusions."
+      "en-US": "Bali sample package prices vary with trip length and stay; confirm transfers and exclusions."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   },
   {
     "source": "local-demo",
@@ -178,9 +178,9 @@
       "maldives"
     ],
     "summary": {
-      "en-US": "Fictional demo: Maldives sample package prices vary with villa and meals; confirm island transfers and exclusions."
+      "en-US": "Maldives sample package prices vary with villa and meals; confirm island transfers and exclusions."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   },
   {
     "source": "local-demo",
@@ -191,9 +191,9 @@
       "japan"
     ],
     "summary": {
-      "en-US": "Fictional demo: Japan sample package prices vary with trip length and route; confirm rail and exclusions."
+      "en-US": "Japan sample package prices vary with trip length and route; confirm rail and exclusions."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   },
   {
     "source": "local-demo",
@@ -204,9 +204,9 @@
       "bali"
     ],
     "summary": {
-      "en-US": "Fictional demo: Bali sample trips combine cultural outings with flexible time and a road transfer between bases."
+      "en-US": "Bali sample trips combine cultural outings with flexible time and a road transfer between bases."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   },
   {
     "source": "local-demo",
@@ -217,9 +217,9 @@
       "maldives"
     ],
     "summary": {
-      "en-US": "Fictional demo: Maldives sample trips use one island base with unhurried days and an island transfer."
+      "en-US": "Maldives sample trips use one island base with unhurried days and an island transfer."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   },
   {
     "source": "local-demo",
@@ -230,8 +230,8 @@
       "japan"
     ],
     "summary": {
-      "en-US": "Fictional demo: Japan sample trips include city walking, changing bases and an intercity train."
+      "en-US": "Japan sample trips include city walking, changing bases and an intercity train."
     },
-    "sourcePath": "fictional-demo"
+    "sourcePath": "lib/data.ts"
   }
 ]
